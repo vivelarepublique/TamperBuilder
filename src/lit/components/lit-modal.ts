@@ -1,134 +1,90 @@
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { customElement, property, query, state } from 'lit/decorators.js';
-import type { RenderLabDependencies } from '../../common/components/benchmark';
-import {
-    COMPONENT_LAB_TABS,
-    createPanelLifecycleRegistration,
-    focusAndScrollComponentLabTab,
-    getComponentLabTabForKey,
-    handleDialogTab,
-    keepFocusInsideDialog,
-    restoreDialogOpener,
-    type ComponentLabTabKey,
-    type PanelLifecycleHandle,
-    type PanelLifecycleRegistration,
-} from '../../common/components/dialog';
-import type { LifecycleLabDependencies } from '../../common/components/lifecycle';
-import type { PageBridgeEnvironment } from '../../common/components/pageBridge';
+import { html } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
+
 import { BaseComponent } from '../extends/baseComponents';
-import './lit-composition-lab';
-import './lit-lifecycle-lab';
-import './lit-page-bridge-lab';
-import './lit-render-lab';
-import './lit-task-workbench';
+
+import { consume } from '@lit/context';
+import { showContext, showStore } from '../context/show-context';
+
+import './lit-vector-image';
+import './lit-counter';
+import './lit-notes';
+import './lit-window-event';
+import './lit-benchmark';
 
 @customElement('lit-modal')
 export class LitModal extends BaseComponent {
-    @property() nickname = '';
-    @property({ attribute: false }) dependencies!: RenderLabDependencies;
-    @property({ attribute: false }) pageBridgeEnvironment!: PageBridgeEnvironment;
-    @property({ attribute: false }) lifecycleDependencies!: LifecycleLabDependencies;
-    @property({ attribute: false }) registerRootLifecycle!: PanelLifecycleRegistration['register'];
-    @state() private activeTab: ComponentLabTabKey = 'task';
-    @state() private opened = false;
-    @query('dialog') private dialog?: HTMLDialogElement;
-    private readonly panelRegistration = createPanelLifecycleRegistration();
-    private unregisterPanel: (() => void) | null = null;
-    private unregisterRoot: (() => void) | null = null;
-    private opener: HTMLElement | null = null;
+    componentsMap: Record<string, string> = {
+        VectorImage: 'lit-vector-image',
+        Counter: 'lit-counter',
+        Notes: 'lit-notes',
+        WindowEvent: 'lit-window-event',
+        Benchmark: 'lit-benchmark',
+    };
 
-    private readonly focusGuard = (event: FocusEvent) => { if (this.dialog !== undefined) keepFocusInsideDialog(event, this.dialog); };
+    @property({ type: String })
+    msg!: string;
 
-    connectedCallback(): void {
-        super.connectedCallback();
-        this.unregisterRoot = this.registerRootLifecycle({ deactivate: this.panelRegistration.deactivateActivePanel });
-    }
+    @property({ type: String })
+    currentView = 'VectorImage';
 
-    async open(source: HTMLElement): Promise<void> {
-        this.opener = source;
-        this.activeTab = 'task';
-        this.opened = true;
-        await this.updateComplete;
-        this.dialog?.showModal();
-        document.addEventListener('focusin', this.focusGuard, true);
-        this.dispatchEvent(new CustomEvent('expanded-change', { detail: true }));
-        await this.updateComplete;
-        this.querySelector<HTMLElement>(`#ft-${this.nickname}-tab-task`)?.focus();
-    }
+    tag = this.componentsMap[this.currentView];
 
-    deactivate(): void {
-        this.panelRegistration.deactivateActivePanel();
-    }
+    @consume({ context: showContext, subscribe: true })
+    public showStore?: showStore;
 
-    close(restoreFocus = true): void {
-        const source = this.opener;
-        this.deactivate();
-        this.opened = false;
-        this.activeTab = 'task';
-        document.removeEventListener('focusin', this.focusGuard, true);
-        if (this.dialog?.open) this.dialog.close();
-        this.dispatchEvent(new CustomEvent('expanded-change', { detail: false }));
-        this.opener = null;
-        if (restoreFocus) restoreDialogOpener(source);
-    }
-
-    disconnectedCallback(): void {
-        this.close(false);
-        this.unregisterPanel?.();
-        this.unregisterRoot?.();
-        this.unregisterPanel = null;
-        this.unregisterRoot = null;
-        super.disconnectedCallback();
-    }
-
-    protected updated(changed: PropertyValues): void {
-        if (!changed.has('activeTab') && !changed.has('opened')) return;
-        this.unregisterPanel?.();
-        this.unregisterPanel = null;
-        if (!this.opened) return;
-        const handle = this.querySelector<PanelLifecycleHandle & Element>('lit-render-lab, lit-page-bridge-lab, lit-lifecycle-lab');
-        if (handle !== null) this.unregisterPanel = this.panelRegistration.register(handle);
-    }
-
-    private selectTab(tab: ComponentLabTabKey, focus = true): void {
-        if (this.activeTab === tab) return;
-        this.deactivate();
-        this.activeTab = tab;
-        if (focus) void this.updateComplete.then(() => {
-            const nextTab = this.querySelector<HTMLElement>(`#ft-${this.nickname}-tab-${tab}`);
-            if (nextTab !== null) focusAndScrollComponentLabTab(nextTab);
-        });
-    }
-
-    private tabKey(event: KeyboardEvent): void {
-        const nextTab = getComponentLabTabForKey(this.activeTab, event.key);
-        if (nextTab === null) return;
-        event.preventDefault();
-        this.selectTab(nextTab);
-    }
-
-    private renderPanel() {
-        const id = `ft-${this.nickname}-panel-${this.activeTab}`;
-        const labelledBy = `ft-${this.nickname}-tab-${this.activeTab}`;
-        const describedBy = `ft-${this.nickname}-${this.activeTab}-description`;
-        let content: TemplateResult | typeof nothing = nothing;
-        switch (this.activeTab) {
-            case 'task': content = html`<lit-task-workbench .nickname=${this.nickname}></lit-task-workbench>`; break;
-            case 'render': content = html`<lit-render-lab .nickname=${this.nickname}></lit-render-lab>`; break;
-            case 'page-bridge': content = html`<lit-page-bridge-lab .nickname=${this.nickname} .environment=${this.pageBridgeEnvironment}></lit-page-bridge-lab>`; break;
-            case 'composition': content = html`<lit-composition-lab .nickname=${this.nickname}></lit-composition-lab>`; break;
-            case 'lifecycle': content = html`<lit-lifecycle-lab .nickname=${this.nickname} .dependencies=${this.lifecycleDependencies}></lit-lifecycle-lab>`; break;
+    _close(event: Event) {
+        event.stopPropagation();
+        if (event.target === event.currentTarget) {
+            this.dispatchEvent(new CustomEvent('show-changed', { detail: false, bubbles: false, composed: true }));
         }
-        return html`<div id=${id} role="tabpanel" aria-labelledby=${labelledBy} aria-describedby=${describedBy}>${content}</div>`;
+    }
+
+    close() {
+        this.dispatchEvent(new CustomEvent('show-changed', { detail: false, bubbles: false, composed: true }));
     }
 
     render() {
-        return html`<dialog class="ft-showcase-dialog" aria-labelledby=${`ft-${this.nickname}-dialog-title`} tabindex="-1" data-ft-role="dialog" @cancel=${(event: Event) => { event.preventDefault(); this.close(); }} @click=${(event: MouseEvent) => { if (event.target === event.currentTarget) this.close(); }} @keydown=${(event: KeyboardEvent) => { if (this.dialog !== undefined) handleDialogTab(event, this.dialog); }}>
-            <div class="ft-showcase-header"><h2 id=${`ft-${this.nickname}-dialog-title`}>Component lab</h2><button class="ft-showcase-button" type="button" aria-label="Close component lab" @click=${() => this.close()}>Close</button></div>
-            <div class="ft-showcase-tabs" role="tablist" tabindex="-1" aria-label="Component lab sections" @keydown=${this.tabKey}>${COMPONENT_LAB_TABS.map(tab => html`<button id=${`ft-${this.nickname}-tab-${tab.key}`} class="ft-showcase-tab" data-ft-role=${`tab-${tab.key}`} role="tab" type="button" aria-selected=${this.activeTab === tab.key} aria-controls=${`ft-${this.nickname}-panel-${tab.key}`} tabindex=${this.activeTab === tab.key ? 0 : -1} @click=${() => this.selectTab(tab.key, false)}>${tab.label}</button>`)}</div>
-            ${this.opened ? this.renderPanel() : nothing}
-        </dialog>`;
+        const componentTag = unsafeStatic(this.componentsMap[this.currentView]);
+        return html`
+            <div class="framework-test-modal-mask" @click="${this._close}">
+                <div class="framework-test-modal-container">
+                    <span>
+                        <button class="framework-test-modal-close-button" @click="${this.close}">&times;</button>
+                    </span>
+
+                    <div class="block">
+                        <div class="title is-1 header-framework-test-lit">${this.msg}</div>
+                        <div class="tabs is-centered is-toggle is-toggle-rounded">
+                            <ul>
+                                <li>
+                                    <button class=${this.currentView === 'VectorImage' ? ' button  button-framework-test-lit' : ' button'} @click=${() => (this.currentView = 'VectorImage')}>Vector Image</button>
+                                </li>
+                                <li>
+                                    <button class=${this.currentView === 'Counter' ? ' button  button-framework-test-lit' : ' button'} @click=${() => (this.currentView = 'Counter')}>Counter</button>
+                                </li>
+                                <li>
+                                    <button class=${this.currentView === 'Notes' ? ' button  button-framework-test-lit' : ' button'} @click=${() => (this.currentView = 'Notes')}>Notes</button>
+                                </li>
+                                <li>
+                                    <button class=${this.currentView === 'WindowEvent' ? ' button  button-framework-test-lit' : ' button'} @click=${() => (this.currentView = 'WindowEvent')}>Window Event</button>
+                                </li>
+                                <li>
+                                    <button class=${this.currentView === 'Benchmark' ? ' button  button-framework-test-lit' : ' button'} @click=${() => (this.currentView = 'Benchmark')}>Benchmark</button>
+                                </li>
+                            </ul>
+                        </div>
+                        ${staticHtml`<${componentTag}></${componentTag}>`}
+                    </div>
+                </div>
+            </div>
+        `;
     }
 }
 
-declare global { interface HTMLElementTagNameMap { 'lit-modal': LitModal; } }
+declare global {
+    interface HTMLElementTagNameMap {
+        'lit-modal': LitModal;
+    }
+}

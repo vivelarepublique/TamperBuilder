@@ -1,33 +1,27 @@
 <script setup lang="ts">
     import { ref } from 'vue';
-    import type { RenderLabDependencies } from '../common/components/benchmark';
-    import type { PanelLifecycleRegistration } from '../common/components/dialog';
-    import type { LifecycleLabDependencies } from '../common/components/lifecycle';
-    import type { PageBridgeEnvironment } from '../common/components/pageBridge';
-    import vueLogo from '../assets/svg/vue.svg';
     import Modal from './components/Modal.vue';
+    import { storeToRefs } from 'pinia';
+    import { useShowStore } from './store/showStore';
 
-    defineProps<{
-        nickname: string;
-        dependencies: RenderLabDependencies;
-        pageBridgeEnvironment: PageBridgeEnvironment;
-        lifecycleDependencies: LifecycleLabDependencies;
-        registerRootLifecycle: PanelLifecycleRegistration['register'];
-    }>();
-    const modal = ref<InstanceType<typeof Modal> | null>(null);
-    const launcher = ref<HTMLButtonElement | null>(null);
-    const expanded = ref(false);
+    const showStore = useShowStore();
+    const { show } = storeToRefs(showStore);
+    const { open } = showStore;
 
-    function open(): void {
-        if (launcher.value !== null) void modal.value?.open(launcher.value);
-    }
+    const focus = ref(false);
 </script>
 
 <template>
-    <button ref="launcher" class="ft-showcase-launcher" data-ft-role="launcher" data-ft-framework="vue" type="button" :aria-label="`Open Vue component lab`" aria-haspopup="dialog" :aria-expanded="expanded" @click="open">
-        <span class="ft-showcase-launcher-indicator" aria-hidden="true" />
-        <span class="ft-showcase-launcher-logo" aria-hidden="true"><img :src="vueLogo" class="ft-showcase-launcher-image framework-test-logo-animation" alt="" aria-hidden="true"></span>
-        <span class="ft-showcase-launcher-label">Open</span>
+    <button id="framework-test-vue-modal" class="button framework-test-modal-switch" @click="open" @mouseenter="focus = true" @mouseleave="focus = false">
+        <span v-if="focus">More</span>
+        <img src="../assets/svg/vue.svg" class="ft-button-logo" alt="Vue logo" />
     </button>
-    <Modal ref="modal" :nickname="nickname" :dependencies="dependencies" :page-bridge-environment="pageBridgeEnvironment" :lifecycle-dependencies="lifecycleDependencies" :register-root-lifecycle="registerRootLifecycle" @expanded="expanded = $event" />
+    <Modal v-if="show" msg="Welcome Vue"></Modal>
 </template>
+
+<style>
+    #framework-test-vue-modal {
+        top: 10%;
+        background-color: var(--ft-border-color-vue);
+    }
+</style>

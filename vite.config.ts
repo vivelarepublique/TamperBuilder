@@ -62,7 +62,6 @@ export default function configure({ command, mode }: ConfigEnv): UserConfig {
         plugins: [
             frameworkEntry({
                 frameworks: globalConfig,
-                moduleGraphReportPath: process.env.TAMPER_BUILDER_MODULE_REPORT,
             }),
             ...selectedFrameworkPlugins,
             ...buildPlugins,

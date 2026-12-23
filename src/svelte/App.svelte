@@ -1,22 +1,26 @@
 <script lang="ts">
     import svelteLogo from '../assets/svg/svelte.svg';
-    import type { RenderLabDependencies } from '../common/components/benchmark';
-    import type { PanelLifecycleRegistration } from '../common/components/dialog';
-    import type { LifecycleLabDependencies } from '../common/components/lifecycle';
-    import type { PageBridgeEnvironment } from '../common/components/pageBridge';
     import Modal from './components/Modal.svelte';
-    import { createWorkbenchModel } from './store/workbench.svelte';
-    let { nickname, dependencies, pageBridgeEnvironment, lifecycleDependencies, registerRootLifecycle }: {
-        nickname: string;
-        dependencies: RenderLabDependencies;
-        pageBridgeEnvironment: PageBridgeEnvironment;
-        lifecycleDependencies: LifecycleLabDependencies;
-        registerRootLifecycle: PanelLifecycleRegistration['register'];
-    } = $props();
-    const model = createWorkbenchModel();
-    let open = $state(false);
-    let launcher = $state<HTMLButtonElement>();
+
+    let focus = $state(false);
+    import { show, open } from './store/showStore';
 </script>
 
-<button bind:this={launcher} class="ft-showcase-launcher" data-ft-role="launcher" data-ft-framework="svelte" type="button" aria-label="Open Svelte component lab" aria-haspopup="dialog" aria-expanded={open} onclick={() => open = true}><span class="ft-showcase-launcher-indicator" aria-hidden="true"></span><span class="ft-showcase-launcher-logo" aria-hidden="true"><img src={svelteLogo} class="ft-showcase-launcher-image framework-test-logo-animation" alt="" aria-hidden="true"></span><span class="ft-showcase-launcher-label">Open</span></button>
-{#if open && launcher}<Modal {nickname} {dependencies} {pageBridgeEnvironment} {lifecycleDependencies} {registerRootLifecycle} {model} opener={launcher} onclose={() => open = false} />{/if}
+<main>
+    <button id="framework-test-svelte-modal" class="button framework-test-modal-switch" onclick={() => open()} onmouseenter={() => focus = true} onmouseleave={() => focus = false}>
+        {#if focus}
+            <span>More</span>
+        {/if}
+        <img src={svelteLogo} class="ft-button-logo" alt="Svelte logo" />
+    </button>
+    {#if $show}
+        <Modal msg={'Welcome Svelte'} />
+    {/if}
+</main>
+
+<style>
+    #framework-test-svelte-modal {
+        top: 50%;
+        background-color: var(--ft-border-color-svelte);
+    }
+</style>

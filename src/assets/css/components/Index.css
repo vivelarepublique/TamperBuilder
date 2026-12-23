@@ -1,0 +1,63 @@
+#framework-test-launcher-rail {
+    position: fixed;
+    z-index: 9998;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+#framework-test-launcher-rail > * {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.framework-test-modal-switch {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 8px !important;
+    border: none !important;
+    border-radius: 10px !important;
+    color: white !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    cursor: pointer !important;
+    animation: anime-left-framework-test 0.25s;
+}
+
+.framework-test-modal-switch > span {
+    display: none;
+}
+
+.framework-test-modal-switch:hover {
+    margin: 0 !important;
+    padding: 8px !important;
+    filter: brightness(1.08);
+}
+
+.ft-button-logo {
+    display: block;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    object-position: center;
+}

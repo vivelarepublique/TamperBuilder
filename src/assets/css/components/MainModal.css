@@ -1,0 +1,143 @@
+.framework-test-modal-mask {
+    --ft-surface: #f6f7f9;
+    --ft-surface-raised: #ffffff;
+    --ft-text: #1b2430;
+    --ft-muted: #5e6b7c;
+    --ft-line: #d5dbe3;
+    --ft-input: #ffffff;
+    position: fixed;
+    z-index: 9999;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    overflow: auto;
+    background-color: rgba(12, 18, 28, 0.48);
+    color: var(--ft-text);
+    color-scheme: light;
+    font-size: 15px;
+    line-height: 1.5;
+    animation: anime-top-framework-test 0.25s;
+}
+
+@media (prefers-color-scheme: dark) {
+    .framework-test-modal-mask {
+        --ft-surface: #151b23;
+        --ft-surface-raised: #1e2631;
+        --ft-text: #e8eef6;
+        --ft-muted: #a3b0c0;
+        --ft-line: #334052;
+        --ft-input: #121820;
+        background-color: rgba(0, 0, 0, 0.64);
+        color-scheme: dark;
+    }
+}
+
+.framework-test-modal-container {
+    width: min(920px, 100%);
+    height: min(680px, calc(100dvh - 48px));
+    flex: none;
+    margin: 0;
+    padding: 20px 24px 28px;
+    overflow: auto;
+    border: 1px solid var(--ft-line);
+    border-radius: 16px;
+    background-color: var(--ft-surface);
+    color: var(--ft-text);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+}
+
+.framework-test-modal-container .title,
+.framework-test-modal-container .label,
+.framework-test-modal-container .box,
+.framework-test-modal-container li {
+    color: var(--ft-text);
+}
+
+.framework-test-modal-container .box {
+    background-color: var(--ft-surface-raised);
+    border: 1px solid var(--ft-line);
+    box-shadow: none;
+}
+
+.framework-test-modal-container .input,
+.framework-test-modal-container .textarea,
+.framework-test-modal-container .select select {
+    background-color: var(--ft-input);
+    border-color: var(--ft-line);
+    color: var(--ft-text);
+    box-shadow: none;
+}
+
+.framework-test-modal-container .input::placeholder {
+    color: var(--ft-muted);
+}
+
+.framework-test-modal-container .button:not([class*='button-framework-test-']) {
+    background-color: var(--ft-surface-raised);
+    border-color: var(--ft-line);
+    color: var(--ft-text);
+}
+
+.framework-test-modal-container .tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-color: var(--ft-line);
+    background-color: var(--ft-surface);
+}
+
+.framework-test-modal-close-button {
+    color: var(--ft-muted);
+    float: right;
+    border: 0;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ft-kicker,
+.ft-muted {
+    color: var(--ft-muted);
+}
+
+.ft-kicker {
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+.ft-status,
+.ft-muted {
+    margin: 0 0 12px;
+}
+
+.ft-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ft-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--ft-line);
+}
+
+.framework-test-modal-container .column:has(> .field.has-addons) {
+    flex: 1 1 18rem;
+    width: auto;
+    min-width: 16rem;
+}
+
+.framework-test-modal-container .field.has-addons .input[type='number'] {
+    width: 6.5rem;
+    min-width: 6.5rem;
+}

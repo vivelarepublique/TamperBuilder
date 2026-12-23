@@ -2,24 +2,30 @@ import { appendElement, createElementWithAttributes, getElement } from './elemen
 import type { ScriptOptions, LinkOptions } from '../interface/element';
 import { body, head } from '../alias';
 
-export function createDivAppElement(id: string | string[]): void {
-    const railId = 'framework-test-launcher-rail';
-    const existingRail = document.getElementById(railId);
-    const rail = existingRail ?? createElementWithAttributes('div', { props: { id: railId } });
-    if (!rail.isConnected) appendElement(body, rail);
+const launcherRailId = 'framework-test-launcher-rail';
 
+function launcherRail(): HTMLElement {
+    const existingRail = document.getElementById(launcherRailId);
+    if (existingRail) return existingRail;
+    const rail = createElementWithAttributes('div', { props: { id: launcherRailId } });
+    appendElement(body, rail);
+    return rail;
+}
+
+export function createDivAppElement(id: string | string[]): void {
+    const rail = launcherRail();
     const nicknames = Array.isArray(id) ? id : [id];
-    for (const nickname of new Set(nicknames)) {
-        const targetId = `${nickname}App`;
-        const existingTarget = document.getElementById(targetId);
-        const target = existingTarget ?? createElementWithAttributes('div', { props: { id: targetId } });
-        appendElement(rail, target);
+    for (const nickname of nicknames) {
+        appendElement(rail, createElementWithAttributes('div', { props: { id: `${nickname}App` } }));
     }
 }
 
 export function createAppElement(name: string | string[]): void {
-    if (Array.isArray(name)) name.forEach(n => appendElement(body, createElementWithAttributes(`${n}-app`)));
-    else appendElement(body, createElementWithAttributes(`${name}-app`));
+    const rail = launcherRail();
+    const names = Array.isArray(name) ? name : [name];
+    for (const elementName of names) {
+        appendElement(rail, createElementWithAttributes(`${elementName}-app`));
+    }
 }
 
 export function createScriptElement(options: ScriptOptions | ScriptOptions[]): void {

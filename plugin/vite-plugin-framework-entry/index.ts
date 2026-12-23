@@ -1,14 +1,19 @@
-import fs from 'node:fs';
 import type { Plugin } from 'vite';
 import type { FrameworkConfiguration, SupportedFramework } from '../../config/getParameters.ts';
 
 export const FRAMEWORK_ENTRY_ID = 'virtual:tamper-builder-framework-entry';
 const resolvedFrameworkEntryId = `\0${FRAMEWORK_ENTRY_ID}`;
 
+export function isDevFrameworkEntry(id: string): boolean {
+    const normalized = id.split('?')[0].replaceAll('\\', '/');
+    return normalized === '/src/index.ts' || normalized === 'src/index.ts' || normalized.endsWith('/src/index.ts');
+}
+
 interface FrameworkDefinition {
     importPath: string;
     factory: string;
     target: 'div' | 'custom-element';
+    elementName?: string;
     modulePatterns: string[];
 }
 
@@ -34,7 +39,8 @@ export const FRAMEWORK_DEFINITIONS: Record<SupportedFramework, FrameworkDefiniti
     lit: {
         importPath: '/src/lit',
         factory: 'createLit',
-        target: 'div',
+        target: 'custom-element',
+        elementName: 'lit',
         modulePatterns: ['/src/lit/', '/node_modules/lit/', '/node_modules/@lit/', '/node_modules/lit-element/', '/node_modules/lit-html/'],
     },
     svelte: {
@@ -53,7 +59,6 @@ export const FRAMEWORK_DEFINITIONS: Record<SupportedFramework, FrameworkDefiniti
 
 interface FrameworkEntryOptions {
     frameworks: FrameworkConfiguration[];
-    moduleGraphReportPath?: string;
 }
 
 export function createFrameworkEntryCode(frameworks: FrameworkConfiguration[]): string {
@@ -64,8 +69,12 @@ export function createFrameworkEntryCode(frameworks: FrameworkConfiguration[]): 
     const divFrameworks = frameworks
         .map((configuration, index) => ({ configuration, definition: FRAMEWORK_DEFINITIONS[configuration.framework], index }))
         .filter(({ definition }) => definition.target === 'div');
-    const customElementFrameworks = frameworks.filter(configuration => FRAMEWORK_DEFINITIONS[configuration.framework].target === 'custom-element');
     const divNicknames = divFrameworks.map(({ configuration }) => configuration.nickname);
+    const hostStatements = frameworks.map(configuration => {
+        const definition = FRAMEWORK_DEFINITIONS[configuration.framework];
+        if (definition.target === 'custom-element') return `createAppElement(${JSON.stringify(definition.elementName ?? configuration.nickname)});`;
+        return `createDivAppElement(${JSON.stringify(configuration.nickname)});`;
+    });
     const targetDeclaration = divFrameworks.length === 0 ? '' : `const frameworkTargets = getMultiDivAppElement(${JSON.stringify(divNicknames)});`;
     const mounts = frameworks.map((configuration, index) => {
         const definition = FRAMEWORK_DEFINITIONS[configuration.framework];
@@ -83,10 +92,7 @@ import { beforeMountEvent, afterMountEvent } from '/src/lifecycle/mountEvent';
 import { createDivAppElement, createAppElement, getMultiDivAppElement } from '/src/common/utils/elementAdvanced';
 import { startMain } from '/src/main';
 
-const divFrameworkNicknames = ${JSON.stringify(divNicknames)};
-const customElementFrameworkNicknames = ${JSON.stringify(customElementFrameworks.map(configuration => configuration.nickname))};
-if (divFrameworkNicknames.length > 0) createDivAppElement(divFrameworkNicknames);
-if (customElementFrameworkNicknames.length > 0) createAppElement(customElementFrameworkNicknames);
+${hostStatements.join('\n')}
 ${targetDeclaration}
 void startMain(
     {
@@ -115,23 +121,16 @@ export default function frameworkEntryPlugin(options: FrameworkEntryOptions): Pl
     return {
         name: 'vite-plugin-tamper-framework-entry',
         resolveId(id) {
-            if (id === FRAMEWORK_ENTRY_ID) return resolvedFrameworkEntryId;
+            if (id === FRAMEWORK_ENTRY_ID || isDevFrameworkEntry(id)) return resolvedFrameworkEntryId;
         },
         load(id) {
-            if (id === resolvedFrameworkEntryId) return createFrameworkEntryCode(options.frameworks);
+            if (id === resolvedFrameworkEntryId || isDevFrameworkEntry(id)) return createFrameworkEntryCode(options.frameworks);
         },
         generateBundle() {
             const moduleIds = Array.from(this.getModuleIds());
             const forbiddenModules = validateFrameworkModuleGraph(options.frameworks, moduleIds);
             if (forbiddenModules.length > 0) {
                 this.error(`Unselected framework modules entered the build graph:\n${forbiddenModules.join('\n')}`);
-            }
-            if (options.moduleGraphReportPath) {
-                fs.writeFileSync(
-                    options.moduleGraphReportPath,
-                    `${JSON.stringify({ selected: options.frameworks.map(configuration => configuration.framework), modules: moduleIds }, null, 2)}\n`,
-                    'utf8',
-                );
             }
         },
     };
