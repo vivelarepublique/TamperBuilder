@@ -1,4 +1,3 @@
-// Generated from scripts/framework-catalog.mjs for config/global-configuration.yaml.
 import preact from '@preact/preset-vite';
 import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import react from '@vitejs/plugin-react';

@@ -2,7 +2,6 @@
     "name": "tamper-builder",
     "version": "0.0.0",
     "description": "A Vite-powered Tampermonkey userscript example using Vue, React, Preact, Lit, Svelte, and Solid.",
-    "main": "./src/index.ts",
     "scripts": {
         "dev": "vite",
         "build": "vite build",
@@ -13,11 +12,7 @@
         "lint": "eslint . --max-warnings 0",
         "customize": "node scripts/customize-template.mjs",
         "verify:output": "node scripts/verify-build-output.mjs",
-        "verify:native-config": "node scripts/verify-native-config-loader.mjs",
-        "verify:frameworks": "node scripts/verify-framework-selection.mjs",
-        "verify:template": "node scripts/verify-template-customization.mjs",
-        "verify:builds": "node scripts/verify-builds.mjs",
-        "check": "npm audit --audit-level=high && npm run lint && npm run typecheck && npm test && npm run verify:native-config && npm run verify:frameworks && npm run verify:template && npm run verify:builds"
+        "check": "node scripts/check.mjs"
     },
     "keywords": [
         "react",
@@ -61,12 +56,6 @@
         "@vitejs/plugin-react": "5.2.0",
         "@vitejs/plugin-vue": "6.1.2",
         "eslint": "9.39.5",
-        "eslint-plugin-lit": "2.4.0",
-        "eslint-plugin-react": "7.37.5",
-        "eslint-plugin-react-hooks": "7.1.1",
-        "eslint-plugin-solid": "0.18.1",
-        "eslint-plugin-svelte": "3.24.1",
-        "eslint-plugin-vue": "10.14.0",
         "fast-xml-parser": "5.12.1",
         "globals": "17.15.1",
         "jsdom": "31.3.0",
@@ -82,7 +71,6 @@
         "vite": "8.4.5",
         "vite-plugin-solid": "2.11.17",
         "vitest": "5.1.2",
-        "vue-eslint-parser": "10.5.1",
         "vue-tsc": "3.4.4",
         "yaml": "2.9.1"
     },

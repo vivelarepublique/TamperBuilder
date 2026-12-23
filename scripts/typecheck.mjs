@@ -2,18 +2,27 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { FRAMEWORK_CATALOG, getFrameworkRecord } from './framework-catalog.mjs';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const configuration = YAML.parse(readFileSync(path.join(projectRoot, 'config/global-configuration.yaml'), 'utf8'));
 if (!Array.isArray(configuration) || configuration.length === 0) throw new Error('Framework configuration must select at least one framework.');
 
-const selectedFrameworks = configuration.map(({ framework }) => {
-    const record = getFrameworkRecord(framework);
-    if (record === undefined) throw new Error(`Unsupported framework in global configuration: ${String(framework)}`);
-    return record;
+const checkers = {
+    vue: ['vue-tsc', ['--noEmit', '-p', 'tsconfig.vue.json']],
+    react: ['tsc', ['--noEmit', '-p', 'tsconfig.react.json']],
+    preact: ['tsc', ['--noEmit', '-p', 'tsconfig.preact.json']],
+    lit: ['tsc', ['--noEmit', '-p', 'tsconfig.lit.json']],
+    svelte: ['svelte-check', ['--tsconfig', './tsconfig.svelte.json']],
+    'solid-js': ['tsc', ['--noEmit', '-p', 'tsconfig.solid.json']],
+};
+
+const selectedIds = configuration.map(record => {
+    if (typeof record?.framework !== 'string' || checkers[record.framework] === undefined) {
+        throw new Error(`Unsupported framework in global configuration: ${String(record?.framework)}`);
+    }
+    return record.framework;
 });
-if (new Set(selectedFrameworks).size !== selectedFrameworks.length) throw new Error('Framework configuration contains duplicate selections.');
+if (new Set(selectedIds).size !== selectedIds.length) throw new Error('Framework configuration contains duplicate selections.');
 
 const executable = command => path.join(projectRoot, 'node_modules', '.bin', `${command}${process.platform === 'win32' ? '.cmd' : ''}`);
 function run(command, args) {
@@ -23,12 +32,8 @@ function run(command, args) {
 }
 
 run('tsc', ['--noEmit', '-p', 'tsconfig.app.json']);
-for (const framework of selectedFrameworks) {
-    if (framework.id === 'vue') run('vue-tsc', ['--noEmit', '-p', framework.tsconfig]);
-    else if (framework.id === 'svelte') run('svelte-check', ['--tsconfig', `./${framework.tsconfig}`]);
-    else run('tsc', ['--noEmit', '-p', framework.tsconfig]);
+for (const frameworkId of selectedIds) {
+    const [command, args] = checkers[frameworkId];
+    run(command, args);
 }
 run('tsc', ['--noEmit', '-p', 'tsconfig.node.json']);
-
-const knownFrameworks = new Set(FRAMEWORK_CATALOG.map(framework => framework.id));
-if (selectedFrameworks.some(framework => !knownFrameworks.has(framework.id))) throw new Error('Selected framework catalog is inconsistent.');
