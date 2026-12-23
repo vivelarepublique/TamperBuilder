@@ -11,11 +11,13 @@
         "typecheck": "node scripts/typecheck.mjs",
         "test": "vitest run",
         "lint": "eslint . --max-warnings 0",
+        "customize": "node scripts/customize-template.mjs",
         "verify:output": "node scripts/verify-build-output.mjs",
         "verify:native-config": "node scripts/verify-native-config-loader.mjs",
         "verify:frameworks": "node scripts/verify-framework-selection.mjs",
+        "verify:template": "node scripts/verify-template-customization.mjs",
         "verify:builds": "node scripts/verify-builds.mjs",
-        "check": "npm audit --audit-level=high && npm run lint && npm run typecheck && npm test && npm run verify:native-config && npm run verify:frameworks && npm run verify:builds"
+        "check": "npm audit --audit-level=high && npm run lint && npm run typecheck && npm test && npm run verify:native-config && npm run verify:frameworks && npm run verify:template && npm run verify:builds"
     },
     "keywords": [
         "react",

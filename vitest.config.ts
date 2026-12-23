@@ -2,6 +2,7 @@ import { createSelectedFrameworkPlugins } from './config/framework-vite-plugins.
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+    resolve: { conditions: ['browser'] },
     plugins: createSelectedFrameworkPlugins(undefined, true),
     test: {
         clearMocks: true,

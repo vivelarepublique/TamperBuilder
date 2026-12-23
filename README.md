@@ -80,6 +80,15 @@ git clone https://github.com/vivelarepublique/TamperBuilder
 cd TamperBuilder
 nvm use
 npm ci
+npm run customize
+```
+
+The customization CLI lists Vue, React, Preact, Lit, Svelte, and Solid. Choose one or more by number or name, separated by commas or spaces. Review the framework-specific files that will be deleted, then confirm the destructive change. The CLI removes unselected source, configuration, test adapter, and direct dependency files, rewrites the selected-framework registries, and synchronizes `package-lock.json` and `node_modules`.
+
+For automation or a reproducible initial setup, pass a comma-separated selection and skip the confirmation prompt:
+
+```bash
+npm run customize -- --frameworks vue,react,svelte --yes
 ```
 
 for development (the server binds only to `127.0.0.1`):
@@ -100,7 +109,7 @@ Run the complete local quality gate with:
 npm run check
 ```
 
-This audits dependencies, lints and type-checks the project, runs unit tests, verifies framework selection with real builds, and checks all three supported build modes. A successful Vite build proves only generated-file and module-graph contracts; it does not prove behavior in a browser or Tampermonkey.
+This audits dependencies, lints and type-checks the project, runs unit tests, verifies framework selection with real builds, exercises Lit-only and Vue+React+Svelte customization in disposable copies, and checks all three supported build modes. A successful Vite build proves only generated-file and module-graph contracts; it does not prove behavior in a browser or Tampermonkey.
 
 ## Explicit userscript permissions
 
@@ -119,7 +128,9 @@ Grants must be from the project's approved list, and connect entries must be exp
 
 ## Framework selection
 
-Select one or more frameworks in `config/global-configuration.yaml`. Each record needs a supported, unique framework name, a unique DOM nickname, and an existing component directory. For example, a Vue-only build uses:
+Use `npm run customize` once after cloning to turn the six-framework showcase into a project template containing only the frameworks you intend to develop. You can retain one framework or any multi-framework combination. The CLI removes every unselected framework's source directory, logo, declaration, TypeScript configuration, test adapter and fixture, plus direct runtime and tooling dependencies that no selected framework owns. React and Preact keep their shared lint dependencies whenever either framework remains. It then runs npm install so `package.json`, `package-lock.json`, and `node_modules` agree.
+
+After customization, `config/global-configuration.yaml` remains the advanced build-selection control for the retained frameworks. Each record needs a supported, unique framework name, a unique DOM nickname, and an existing component directory. For example, a retained Vue project can use:
 
 ```yaml
 - framework: vue
@@ -127,12 +138,18 @@ Select one or more frameworks in `config/global-configuration.yaml`. Each record
   componentsFilesPaths: src/vue/components
 ```
 
-The generated virtual entry statically imports only selected application sources. Vite loads only selected framework transforms, and the build fails if an unselected framework source or runtime enters the application module graph. Lit does not require a framework Vite plugin. Do not delete unselected source directories or manually edit `src/index.ts`; selection is controlled by validated YAML.
+The generated virtual entry statically imports only selected application sources. Vite loads only selected framework transforms, and the build fails if an unselected framework source or runtime enters the application module graph. Lit does not require a framework Vite plugin. Editing YAML can choose among frameworks retained by customization, but it does not restore deleted framework files or dependencies.
 
-You can verify the default six-framework showcase plus the isolated Vue-only, Svelte-only, and Lit-only fixtures with:
+Verify the retained framework module graphs with:
 
 ```bash
 npm run verify:frameworks
+```
+
+Template maintainers can validate the complete destructive customization flow without changing their checkout. This command creates disposable Lit-only and Vue+React+Svelte copies, installs each pruned lockfile, and runs lint, type checks, tests, framework graph verification, and a build:
+
+```bash
+npm run verify:template
 ```
 
 ## External CSS integrity
@@ -143,11 +160,12 @@ Normal tests and quality builds never download CSS: their build scripts set `TAM
 
 ## Customization Guide
 
-1. Modify project metadata such as name, description, version, and author in `package.json` and `config/banner.yaml`.
-2. Select framework records in `config/global-configuration.yaml`.
-3. Declare required userscript permissions explicitly in `config/banner.yaml`.
-4. Customize selected framework components and shared utilities under `src`.
-5. Run `npm run check` before using the generated userscript.
+1. After cloning and running `npm ci`, run `npm run customize` and select every framework the project should retain. This deletion is intended for clone-time setup; use version control to recover a framework removed by mistake.
+2. Modify project metadata such as name, description, version, and author in `package.json` and `config/banner.yaml`.
+3. If needed, edit `config/global-configuration.yaml` to adjust nicknames or choose among the retained frameworks for a particular build.
+4. Declare required userscript permissions explicitly in `config/banner.yaml`.
+5. Customize retained framework components and shared utilities under `src`.
+6. Run `npm run check` before using the generated userscript. Run `npm run verify:template` when changing the template customization machinery itself.
 
 ## Ongoing plans
 
