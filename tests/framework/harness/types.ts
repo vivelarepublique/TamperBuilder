@@ -12,6 +12,7 @@ export interface HarnessMountOptions {
 export interface ComponentLabHarness {
     readonly framework: string;
     mount(options?: HarnessMountOptions): Promise<void>;
+    perform(action: () => void): Promise<void>;
     flush(): Promise<void>;
     resetState(): Promise<void>;
     unmount(): Promise<void>;
@@ -19,3 +20,15 @@ export interface ComponentLabHarness {
 }
 
 export type ComponentLabHarnessFactory = () => ComponentLabHarness;
+
+export interface CompositionMount {
+    readonly target: HTMLElement;
+    perform(action: () => void): void | Promise<void>;
+    unmount(): void | Promise<void>;
+}
+
+export interface CompositionCase {
+    readonly name: string;
+    mountCard(onAction: () => void): CompositionMount | Promise<CompositionMount>;
+    mountLab(): CompositionMount | Promise<CompositionMount>;
+}

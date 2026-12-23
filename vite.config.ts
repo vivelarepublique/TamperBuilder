@@ -1,49 +1,13 @@
 import path from 'node:path';
 import type { ConfigEnv, PluginOption, UserConfig } from 'vite';
 
+import { createSelectedFrameworkPlugins } from './config/framework-vite-plugins.ts';
 import linkCssTreeShaking from './plugin/vite-plugin-link-css-tree-shaking/index.ts';
 import tamperBannerAndCssInjection from './plugin/vite-plugin-tamper-banner-and-css-injection/index.ts';
 import frameworkEntry, { FRAMEWORK_ENTRY_ID } from './plugin/vite-plugin-framework-entry/index.ts';
 import { getProjectRoot, loadBannerConfig, loadExternalCssConfig, loadFrameworkConfig } from './config/getParameters.ts';
-import type { FrameworkConfiguration } from './config/getParameters.ts';
 
-async function loadSelectedFrameworkPlugins(frameworks: FrameworkConfiguration[]): Promise<PluginOption[]> {
-    const plugins: PluginOption[] = [];
-    for (const { framework } of frameworks) {
-        switch (framework) {
-            case 'vue': {
-                const { default: vue } = await import('@vitejs/plugin-vue');
-                plugins.push(vue());
-                break;
-            }
-            case 'react': {
-                const { default: react } = await import('@vitejs/plugin-react');
-                plugins.push(react({ include: ['src/react/**/*.{tsx,ts,jsx,js}'] }));
-                break;
-            }
-            case 'preact': {
-                const { default: preact } = await import('@preact/preset-vite');
-                plugins.push(preact({ include: ['src/preact/**/*.{tsx,ts,jsx,js}'] }));
-                break;
-            }
-            case 'svelte': {
-                const { svelte, vitePreprocess } = await import('@sveltejs/vite-plugin-svelte');
-                plugins.push(svelte({ preprocess: vitePreprocess() }));
-                break;
-            }
-            case 'solid-js': {
-                const { default: solid } = await import('vite-plugin-solid');
-                plugins.push(solid({ include: ['src/solid/**/*.{tsx,ts,jsx,js}'] }));
-                break;
-            }
-            case 'lit':
-                break;
-        }
-    }
-    return plugins;
-}
-
-export default async function configure({ command, mode }: ConfigEnv): Promise<UserConfig> {
+export default function configure({ command, mode }: ConfigEnv): UserConfig {
     const rootDirectory = getProjectRoot();
     const bannerConfig = loadBannerConfig({ rootDirectory });
     const externalCssPolicy = loadExternalCssConfig({ rootDirectory });
@@ -54,7 +18,7 @@ export default async function configure({ command, mode }: ConfigEnv): Promise<U
     const isBuild = command === 'build';
     const primitive = mode === 'primitive';
     const minify = mode === 'minify';
-    const selectedFrameworkPlugins = await loadSelectedFrameworkPlugins(globalConfig);
+    const selectedFrameworkPlugins = createSelectedFrameworkPlugins(globalConfig);
 
     const buildPlugins: PluginOption[] = isBuild
         ? [

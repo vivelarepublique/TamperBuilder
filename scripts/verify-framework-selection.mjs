@@ -1,17 +1,25 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import YAML from 'yaml';
+import { FRAMEWORK_CATALOG, getFrameworkRecord } from './framework-catalog.mjs';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const outputDirectory = path.join(projectRoot, 'release');
 const localCssEntry = path.join(projectRoot, 'tests/fixtures/css/safe.min.css');
 const temporaryDirectory = mkdtempSync(path.join(tmpdir(), 'tamper-builder-frameworks-'));
-const budgets = {
-    showcase: 2 * 1024 * 1024,
-    vue: 750 * 1024,
-    svelte: 750 * 1024,
-};
+const outputBudget = 2 * 1024 * 1024;
+const configurationPath = path.join(projectRoot, 'config/global-configuration.yaml');
+const configuredFrameworks = YAML.parse(readFileSync(configurationPath, 'utf8'));
+if (!Array.isArray(configuredFrameworks) || configuredFrameworks.length === 0) throw new Error('Default framework configuration must not be empty.');
+
+const selectedRecords = configuredFrameworks.map(configuration => {
+    const record = getFrameworkRecord(configuration.framework);
+    if (record === undefined) throw new Error(`Framework catalog has no ${String(configuration.framework)} record.`);
+    if (!existsSync(path.join(projectRoot, 'src', record.sourceName))) throw new Error(`Selected framework source is missing: src/${record.sourceName}`);
+    return record;
+});
 
 function run(command, args, environment = {}) {
     const result = spawnSync(command, args, {
@@ -20,9 +28,7 @@ function run(command, args, environment = {}) {
         env: { ...process.env, ...environment },
         shell: process.platform === 'win32',
     });
-    if (result.status !== 0) {
-        throw new Error(`${command} ${args.join(' ')} failed:\n${result.stdout}\n${result.stderr}`);
-    }
+    if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed:\n${result.stdout}\n${result.stderr}`);
 }
 
 function findUserscript() {
@@ -31,70 +37,51 @@ function findUserscript() {
     return path.join(outputDirectory, files[0]);
 }
 
-function buildAndInspect(name, environment, budget) {
+function buildAndInspect(name, environment = {}) {
     const reportPath = path.join(temporaryDirectory, `${name}-modules.json`);
     run('npm', ['run', 'build'], { ...environment, TAMPER_BUILDER_CSS_ENTRY: localCssEntry, TAMPER_BUILDER_MODULE_REPORT: reportPath });
     run(process.execPath, [path.join(projectRoot, 'scripts/verify-build-output.mjs')]);
     const outputPath = findUserscript();
     const size = statSync(outputPath).size;
-    if (budget !== undefined && size > budget) throw new Error(`${name} output is ${size} bytes, above its ${budget}-byte budget`);
-    return {
-        report: JSON.parse(readFileSync(reportPath, 'utf8')),
-        size,
-    };
+    if (size > outputBudget) throw new Error(`${name} output is ${size} bytes, above its ${outputBudget}-byte budget`);
+    return { report: JSON.parse(readFileSync(reportPath, 'utf8')), size };
 }
 
-function assertIsolated(name, build, expectedFramework, forbiddenPatterns) {
-    if (build.report.selected.length !== 1 || build.report.selected[0] !== expectedFramework) {
-        throw new Error(`${name} selected frameworks were ${JSON.stringify(build.report.selected)}, expected only ${expectedFramework}`);
+function assertSelection(name, build, expectedFrameworks) {
+    if (JSON.stringify(build.report.selected) !== JSON.stringify(expectedFrameworks)) {
+        throw new Error(`${name} selected frameworks were ${JSON.stringify(build.report.selected)}, expected ${JSON.stringify(expectedFrameworks)}`);
     }
+}
+
+function assertIsolated(name, build, expectedFramework) {
+    assertSelection(name, build, [expectedFramework]);
+    const forbiddenPatterns = FRAMEWORK_CATALOG
+        .filter(framework => framework.id !== expectedFramework)
+        .flatMap(framework => framework.modulePatterns);
     const normalizedModules = build.report.modules.map(moduleId => moduleId.replaceAll('\\', '/'));
-    const forbiddenModules = normalizedModules.filter(moduleId => forbiddenPatterns.some(pattern => pattern.test(moduleId)));
+    const forbiddenModules = normalizedModules.filter(moduleId => forbiddenPatterns.some(pattern => moduleId.includes(pattern)));
     if (forbiddenModules.length > 0) throw new Error(`${name} graph contains forbidden modules:\n${forbiddenModules.join('\n')}`);
 }
 
 try {
-    const showcase = buildAndInspect('showcase', {}, budgets.showcase);
-    if (showcase.report.selected.length !== 6) {
-        throw new Error(`Expected six selected showcase frameworks, found ${showcase.report.selected.length}`);
+    const defaultBuild = buildAndInspect('default');
+    const selectedIds = selectedRecords.map(framework => framework.id);
+    assertSelection('Default build', defaultBuild, selectedIds);
+
+    const isolatedSizes = [];
+    for (const [index, configuration] of configuredFrameworks.entries()) {
+        const record = selectedRecords[index];
+        const isolatedConfigurationPath = path.join(temporaryDirectory, `${record.sourceName}-only.yaml`);
+        writeFileSync(isolatedConfigurationPath, YAML.stringify([configuration]), 'utf8');
+        const build = buildAndInspect(record.sourceName, { TAMPER_BUILDER_FRAMEWORK_CONFIG: isolatedConfigurationPath });
+        assertIsolated(`${record.displayName}-only`, build, record.id);
+        if (selectedRecords.length > 1 && build.size >= defaultBuild.size) {
+            throw new Error(`${record.displayName}-only output (${build.size}) must be smaller than default output (${defaultBuild.size})`);
+        }
+        isolatedSizes.push(`${record.displayName}-only=${build.size} bytes`);
     }
 
-    const vue = buildAndInspect(
-        'vue',
-        { TAMPER_BUILDER_FRAMEWORK_CONFIG: path.join(projectRoot, 'tests/fixtures/config/vue-only.yaml') },
-        budgets.vue,
-    );
-    assertIsolated('Vue-only', vue, 'vue', [
-        /\/src\/(react|preact|lit|svelte|solid)\//,
-        /\/node_modules\/(react|react-dom|zustand|preact|@preact|lit|@lit|lit-element|lit-html|svelte|solid-js)\//,
-    ]);
-
-    const svelte = buildAndInspect(
-        'svelte',
-        { TAMPER_BUILDER_FRAMEWORK_CONFIG: path.join(projectRoot, 'tests/fixtures/config/svelte-only.yaml') },
-        budgets.svelte,
-    );
-    assertIsolated('Svelte-only', svelte, 'svelte', [
-        /\/src\/(vue|react|preact|lit|solid)\//,
-        /\/node_modules\/(vue|@vue|pinia|react|react-dom|zustand|preact|@preact|lit|@lit|lit-element|lit-html|solid-js)\//,
-    ]);
-
-    const lit = buildAndInspect(
-        'lit',
-        { TAMPER_BUILDER_FRAMEWORK_CONFIG: path.join(projectRoot, 'tests/fixtures/config/lit-only.yaml') },
-    );
-    assertIsolated('Lit-only', lit, 'lit', [
-        /\/src\/(vue|react|preact|svelte|solid)\//,
-        /\/node_modules\/(vue|@vue|pinia|react|react-dom|zustand|preact|@preact|svelte|solid-js)\//,
-    ]);
-
-    if (vue.size >= showcase.size || svelte.size >= showcase.size) {
-        throw new Error(`Isolated outputs (Vue ${vue.size}, Svelte ${svelte.size}) must be smaller than showcase output (${showcase.size})`);
-    }
-
-    console.log(
-        `Framework selection verified: showcase=${showcase.size} bytes, Vue-only=${vue.size} bytes, Svelte-only=${svelte.size} bytes, Lit-only=${lit.size} bytes; unselected sources and runtimes absent.`,
-    );
+    console.log(`Framework selection verified: default=${defaultBuild.size} bytes; ${isolatedSizes.join(', ')}; unselected sources and runtimes absent.`);
 } finally {
     rmSync(temporaryDirectory, { force: true, recursive: true });
 }

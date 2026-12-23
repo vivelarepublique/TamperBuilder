@@ -1,10 +1,29 @@
 import type { FrameworkMountHandle, FrameworkMountOptions } from '../../../src/common/components/frameworkMount';
 import type { ComponentLabHarness, HarnessMountOptions } from './types';
 
+export function createTarget(): HTMLElement {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    return target;
+}
+
+export function sentinel(name: string, onAction?: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.sentinel = name;
+    button.textContent = `${name} sentinel`;
+    if (onAction !== undefined) button.addEventListener('click', onAction);
+    return button;
+}
+
 export function createHarness(
     framework: string,
     mountFramework: (target: HTMLElement, options: FrameworkMountOptions) => FrameworkMountHandle | Promise<FrameworkMountHandle>,
     flushFramework: () => Promise<void>,
+    performFramework: (action: () => void) => Promise<void> = async action => {
+        action();
+        await flushFramework();
+    },
 ): ComponentLabHarness {
     let handle: FrameworkMountHandle | null = null;
     let target: HTMLElement | null = null;
@@ -36,6 +55,7 @@ export function createHarness(
     return {
         framework,
         mount,
+        perform: performFramework,
         flush: flushFramework,
         async resetState() {
             await unmount();

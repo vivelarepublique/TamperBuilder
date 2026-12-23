@@ -5,29 +5,16 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { act } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { RenderLabDependencies } from '../../src/common/components/benchmark';
-import { createLitHarness } from '../framework/harness/lit';
-import { createPreactHarness } from '../framework/harness/preact';
-import { createReactHarness } from '../framework/harness/react';
-import { createSolidHarness } from '../framework/harness/solid';
-import { createSvelteHarness } from '../framework/harness/svelte';
-import type { ComponentLabHarnessFactory } from '../framework/harness/types';
-import { createVueHarness } from '../framework/harness/vue';
+import { frameworkIdentities, harnessFactories, selectedFrameworks } from '../framework/selected';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const css = readFileSync(path.join(process.cwd(), 'src/assets/css/components/Showcase.css'), 'utf8');
-const launcherHarnessFactories: readonly ComponentLabHarnessFactory[] = [
-    createVueHarness,
-    createReactHarness,
-    createPreactHarness,
-    createLitHarness,
-    createSvelteHarness,
-    createSolidHarness,
-];
-const frameworkIdentities = ['vue', 'react', 'preact', 'lit', 'svelte', 'solid'] as const;
+const launcherHarnessFactories = harnessFactories;
+const launcherCount = frameworkIdentities.length;
+const launcherColors = selectedFrameworks.map(framework => framework.launcherColor);
 
 function luminance(hex: string): number {
     const channels = hex.match(/[\da-f]{2}/giu)?.map(value => Number.parseInt(value, 16) / 255) ?? [];
@@ -249,32 +236,25 @@ function expectBrowserLayout(width: number, markup: string, hostileCss: string, 
         expect(layout.activeTabVisible, JSON.stringify(layout)).toBe(true);
         expect([layout.highlightOutlineStyle, layout.highlightOutlineWidth, layout.highlightOutlineColor]).toEqual(['solid', '3px', 'rgb(11, 107, 203)']);
         expect(layout.initialLauncherState.frameworks).toEqual(frameworkIdentities);
-        expect(layout.initialLauncherState.buttonWidths).toEqual(Array(6).fill(44));
-        expect(layout.initialLauncherState.buttonHeights).toEqual(Array(6).fill(44));
-        expect(layout.initialLauncherState.indicatorWidths).toEqual(Array(6).fill(14));
-        expect(layout.initialLauncherState.indicatorOpacities).toEqual(Array(6).fill('1'));
-        expect(layout.initialLauncherState.indicatorColors).toEqual([
-            'rgb(66, 184, 131)',
-            'rgb(97, 218, 251)',
-            'rgb(103, 58, 184)',
-            'rgb(50, 79, 255)',
-            'rgb(255, 62, 0)',
-            'rgb(118, 179, 225)',
-        ]);
-        expect(layout.initialLauncherState.logoWidths).toEqual(Array(6).fill(0));
-        expect(layout.initialLauncherState.logoDisplays).toEqual(Array(6).fill('block'));
-        expect(layout.initialLauncherState.logoOpacities).toEqual(Array(6).fill('0'));
-        expect(layout.initialLauncherState.logoOverflow).toEqual(Array(6).fill('hidden'));
-        expect(layout.initialLauncherState.labelWidths).toEqual(Array(6).fill(0));
-        expect(layout.initialLauncherState.labelDisplays).toEqual(Array(6).fill('block'));
-        expect(layout.initialLauncherState.labelOpacities).toEqual(Array(6).fill('0'));
-        expect(layout.expandedLauncherState.buttonWidths, JSON.stringify(layout)).toEqual(Array(6).fill(120));
-        expect(layout.expandedLauncherState.buttonHeights).toEqual(Array(6).fill(44));
-        expect(layout.expandedLauncherState.indicatorOpacities).toEqual(Array(6).fill('0'));
-        expect(layout.expandedLauncherState.logoWidths).toEqual(Array(6).fill(24));
-        expect(layout.expandedLauncherState.logoOpacities).toEqual(Array(6).fill('1'));
-        expect(layout.expandedLauncherState.labelWidths).toEqual(Array(6).fill(40));
-        expect(layout.expandedLauncherState.labelOpacities).toEqual(Array(6).fill('1'));
+        expect(layout.initialLauncherState.buttonWidths).toEqual(Array(launcherCount).fill(44));
+        expect(layout.initialLauncherState.buttonHeights).toEqual(Array(launcherCount).fill(44));
+        expect(layout.initialLauncherState.indicatorWidths).toEqual(Array(launcherCount).fill(14));
+        expect(layout.initialLauncherState.indicatorOpacities).toEqual(Array(launcherCount).fill('1'));
+        expect(layout.initialLauncherState.indicatorColors).toEqual(launcherColors);
+        expect(layout.initialLauncherState.logoWidths).toEqual(Array(launcherCount).fill(0));
+        expect(layout.initialLauncherState.logoDisplays).toEqual(Array(launcherCount).fill('block'));
+        expect(layout.initialLauncherState.logoOpacities).toEqual(Array(launcherCount).fill('0'));
+        expect(layout.initialLauncherState.logoOverflow).toEqual(Array(launcherCount).fill('hidden'));
+        expect(layout.initialLauncherState.labelWidths).toEqual(Array(launcherCount).fill(0));
+        expect(layout.initialLauncherState.labelDisplays).toEqual(Array(launcherCount).fill('block'));
+        expect(layout.initialLauncherState.labelOpacities).toEqual(Array(launcherCount).fill('0'));
+        expect(layout.expandedLauncherState.buttonWidths, JSON.stringify(layout)).toEqual(Array(launcherCount).fill(120));
+        expect(layout.expandedLauncherState.buttonHeights).toEqual(Array(launcherCount).fill(44));
+        expect(layout.expandedLauncherState.indicatorOpacities).toEqual(Array(launcherCount).fill('0'));
+        expect(layout.expandedLauncherState.logoWidths).toEqual(Array(launcherCount).fill(24));
+        expect(layout.expandedLauncherState.logoOpacities).toEqual(Array(launcherCount).fill('1'));
+        expect(layout.expandedLauncherState.labelWidths).toEqual(Array(launcherCount).fill(40));
+        expect(layout.expandedLauncherState.labelOpacities).toEqual(Array(launcherCount).fill('1'));
         expect(layout.usableFrameworks).toEqual(frameworkIdentities);
         expect(layout.railFlexDirection).toBe('column');
         expect(layout.railPosition).toBe('fixed');
@@ -285,9 +265,9 @@ function expectBrowserLayout(width: number, markup: string, hostileCss: string, 
         if (width === 390) expect(layout.tabListScrollWidth).toBeGreaterThan(layout.tabListClientWidth);
         if (emulateReducedMotion) {
             expect(layout.reducedMotion).toBe(true);
-            expect(layout.immediateLauncherState.buttonWidths).toEqual(Array(6).fill(120));
+            expect(layout.immediateLauncherState.buttonWidths).toEqual(Array(launcherCount).fill(120));
             expect(layout.transitionDurations.every(duration => duration.split(',').every(value => value.trim() === '0s'))).toBe(true);
-            expect(layout.animationDurations).toEqual(Array(6).fill('0s'));
+            expect(layout.animationDurations).toEqual(Array(launcherCount).fill('0s'));
         }
     } finally {
         rmSync(directory, { force: true, recursive: true });
@@ -345,10 +325,10 @@ async function renderLabAtViewport(width: number): Promise<void> {
             rail.appendChild(harness.getTarget());
         }
 
-        const reactHarness = harnesses.find(harness => harness.framework === 'react')!;
-        const target = reactHarness.getTarget();
-        act(() => target.querySelector<HTMLButtonElement>('[data-ft-role="launcher"]')?.click());
-        await reactHarness.flush();
+        const primaryHarness = harnesses[0];
+        if (primaryHarness === undefined) throw new Error('At least one selected framework harness is required.');
+        const target = primaryHarness.getTarget();
+        await primaryHarness.perform(() => target.querySelector<HTMLButtonElement>('[data-ft-role="launcher"]')?.click());
         const dialog = target.querySelector<HTMLDialogElement>('[data-ft-role="dialog"]')!;
         const task = target.querySelector<HTMLElement>('[data-ft-role="task-workbench"]')!;
 
@@ -365,10 +345,8 @@ async function renderLabAtViewport(width: number): Promise<void> {
         expect([getComputedStyle(choice).width, getComputedStyle(choice).height]).toEqual(['44px', '44px']);
         expectBrowserLayout(width, rail.outerHTML, hostStyle.textContent ?? '');
 
-        act(() => target.querySelector<HTMLButtonElement>('[data-ft-role="tab-render"]')?.click());
-        await reactHarness.flush();
-        act(() => target.querySelector<HTMLButtonElement>('[data-ft-role="render-run"]')?.click());
-        await reactHarness.flush();
+        await primaryHarness.perform(() => target.querySelector<HTMLButtonElement>('[data-ft-role="tab-render"]')?.click());
+        await primaryHarness.perform(() => target.querySelector<HTMLButtonElement>('[data-ft-role="render-run"]')?.click());
         for (const selector of ['dl', 'dt', 'dd', 'table', 'thead', 'tbody', 'tr', 'th', 'td']) {
             const element = target.querySelector(selector);
             if (element === null) throw new Error(`Missing Render semantic element: ${selector}`);
@@ -389,8 +367,7 @@ async function renderLabAtViewport(width: number): Promise<void> {
             ['tab-lifecycle', 'lifecycle-lab', ['section', 'ol', 'li', 'progress', 'dl']],
         ];
         for (const [tabRole, labRole, semanticSelectors] of panelCases) {
-            act(() => target.querySelector<HTMLButtonElement>(`[data-ft-role="${tabRole}"]`)?.click());
-            await reactHarness.flush();
+            await primaryHarness.perform(() => target.querySelector<HTMLButtonElement>(`[data-ft-role="${tabRole}"]`)?.click());
             const lab = target.querySelector<HTMLElement>(`[data-ft-role="${labRole}"]`);
             if (lab === null) throw new Error(`Missing ${labRole}.`);
             for (const selector of semanticSelectors) {

@@ -2,17 +2,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+import { selectedFrameworks } from '../framework/selected-metadata';
 
 const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
 const eslint = new ESLint({ cwd: projectRoot });
 
 const lintedPaths = [
-    'src/react/App.tsx',
-    'src/preact/App.tsx',
-    'src/vue/App.vue',
-    'src/svelte/App.svelte',
-    'src/lit/index.ts',
-    'src/solid/index.tsx',
+    ...selectedFrameworks.map(framework => framework.lintPath),
     'plugin/vite-plugin-link-css-tree-shaking/index.ts',
     'config/getParameters.ts',
     'tests/config/get-parameters.test.ts',
@@ -21,32 +17,55 @@ const lintedPaths = [
     'vitest.config.ts',
     'eslint.config.js',
 ];
+const compositionPaths = selectedFrameworks.flatMap(framework => framework.compositionPaths);
+const frameworkRules = selectedFrameworks.map(framework => [framework.lintPath, framework.lintRule] as const);
+const selectedIds = new Set(selectedFrameworks.map(framework => framework.id));
+const genericCompositionPath = compositionPaths.find(filePath => /\.[cm]?[jt]sx?$/u.test(filePath));
+const jsxCompositionPath = selectedFrameworks
+    .find(framework => ['react', 'preact', 'solid-js'].includes(framework.id))
+    ?.compositionPaths.find(filePath => filePath.endsWith('.tsx'));
 
-const compositionPaths = [
-    'src/vue/components/CompositionCard.vue',
-    'src/vue/components/CompositionLab.vue',
-    'src/react/components/CompositionLab.tsx',
-    'src/preact/components/CompositionLab.tsx',
-    'src/solid/components/CompositionLab.tsx',
-    'src/lit/components/lit-composition-card.ts',
-    'src/lit/components/lit-composition-lab.ts',
-    'src/svelte/components/CompositionCard.svelte',
-    'src/svelte/components/CompositionLab.svelte',
-];
-
-const forbiddenCompositionSources = [
-    ['innerHTML', "const target = document.body; target.innerHTML = '<b>unsafe</b>';", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['outerHTML', "const target = document.body; target.outerHTML = '<b>unsafe</b>';", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['insertAdjacentHTML', "document.body.insertAdjacentHTML('beforeend', '<b>unsafe</b>');", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['dangerouslySetInnerHTML', "export const Example = () => <div dangerouslySetInnerHTML={{ __html: '<b>unsafe</b>' }} />;", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['DOMParser', "new DOMParser().parseFromString('<b>unsafe</b>', 'text/html');", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['createContextualFragment', "document.createRange().createContextualFragment('<b>unsafe</b>');", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['setHTMLUnsafe', "document.body.setHTMLUnsafe('<b>unsafe</b>');", 'src/react/components/CompositionLab.tsx', 'no-restricted-syntax'],
-    ['unsafeHTML', "import { unsafeHTML } from 'lit/directives/unsafe-html.js'; unsafeHTML('<b>unsafe</b>');", 'src/lit/components/lit-composition-lab.ts', 'no-restricted-syntax'],
-    ['unsafeStatic', "import { unsafeStatic } from 'lit/static-html.js'; unsafeStatic('<b>unsafe</b>');", 'src/lit/components/lit-composition-lab.ts', 'no-restricted-syntax'],
-    ['Vue v-html', '<script setup lang="ts">const markup = \'<b>unsafe</b>\';</script><template><div v-html="markup" /></template>', 'src/vue/components/CompositionLab.vue', 'vue/no-v-html'],
-    ['Svelte @html', '<script lang="ts">const markup = \'<b>unsafe</b>\';</script><div>{@html markup}</div>', 'src/svelte/components/CompositionLab.svelte', 'svelte/no-at-html-tags'],
-] as const;
+const forbiddenCompositionSources: Array<readonly [string, string, string, string]> = [];
+if (genericCompositionPath !== undefined) {
+    forbiddenCompositionSources.push(
+        ['innerHTML', "const target = document.body; target.innerHTML = '<b>unsafe</b>';", genericCompositionPath, 'no-restricted-syntax'],
+        ['outerHTML', "const target = document.body; target.outerHTML = '<b>unsafe</b>';", genericCompositionPath, 'no-restricted-syntax'],
+        ['insertAdjacentHTML', "document.body.insertAdjacentHTML('beforeend', '<b>unsafe</b>');", genericCompositionPath, 'no-restricted-syntax'],
+        ['DOMParser', "new DOMParser().parseFromString('<b>unsafe</b>', 'text/html');", genericCompositionPath, 'no-restricted-syntax'],
+        ['createContextualFragment', "document.createRange().createContextualFragment('<b>unsafe</b>');", genericCompositionPath, 'no-restricted-syntax'],
+        ['setHTMLUnsafe', "document.body.setHTMLUnsafe('<b>unsafe</b>');", genericCompositionPath, 'no-restricted-syntax'],
+    );
+}
+if (jsxCompositionPath !== undefined) {
+    forbiddenCompositionSources.push([
+        'dangerouslySetInnerHTML',
+        "export const Example = () => <div dangerouslySetInnerHTML={{ __html: '<b>unsafe</b>' }} />;",
+        jsxCompositionPath,
+        'no-restricted-syntax',
+    ]);
+}
+if (selectedIds.has('lit')) {
+    forbiddenCompositionSources.push(
+        ['unsafeHTML', "import { unsafeHTML } from 'lit/directives/unsafe-html.js'; unsafeHTML('<b>unsafe</b>');", 'src/lit/components/lit-composition-lab.ts', 'no-restricted-syntax'],
+        ['unsafeStatic', "import { unsafeStatic } from 'lit/static-html.js'; unsafeStatic('<b>unsafe</b>');", 'src/lit/components/lit-composition-lab.ts', 'no-restricted-syntax'],
+    );
+}
+if (selectedIds.has('vue')) {
+    forbiddenCompositionSources.push([
+        'Vue v-html',
+        '<script setup lang="ts">const markup = \'<b>unsafe</b>\';</script><template><div v-html="markup" /></template>',
+        'src/vue/components/CompositionLab.vue',
+        'vue/no-v-html',
+    ]);
+}
+if (selectedIds.has('svelte')) {
+    forbiddenCompositionSources.push([
+        'Svelte @html',
+        '<script lang="ts">const markup = \'<b>unsafe</b>\';</script><div>{@html markup}</div>',
+        'src/svelte/components/CompositionLab.svelte',
+        'svelte/no-at-html-tags',
+    ]);
+}
 
 const ignoredPaths = [
     'node_modules/example/index.js',
@@ -60,15 +79,6 @@ const ignoredPaths = [
     'fixture.tsbuildinfo',
     'tests/plugin/__snapshots__/generated.snap',
 ];
-
-const frameworkRules = [
-    ['src/vue/App.vue', 'vue/attribute-hyphenation'],
-    ['src/svelte/App.svelte', 'svelte/no-at-html-tags'],
-    ['src/react/App.tsx', 'react/jsx-key'],
-    ['src/preact/App.tsx', 'react/no-unknown-property'],
-    ['src/lit/index.ts', 'lit/no-invalid-html'],
-    ['src/solid/index.tsx', 'solid/no-react-deps'],
-] as const;
 
 describe('ESLint repository coverage', () => {
     it.each(lintedPaths)('lints %s', async filePath => {

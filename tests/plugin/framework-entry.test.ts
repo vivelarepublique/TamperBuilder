@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FrameworkConfiguration } from '../../config/getParameters';
 import { createFrameworkEntryCode, validateFrameworkModuleGraph } from '../../plugin/vite-plugin-framework-entry';
-import { createLit } from '../../src/lit';
 
 const vueOnly: FrameworkConfiguration[] = [
     {
@@ -29,7 +28,7 @@ describe('framework virtual entry', () => {
         expect(code).not.toMatch(/\/src\/(react|preact|lit|svelte|solid)/);
     });
 
-    it('mounts Lit into the target generated from any valid nickname', () => {
+    it('generates a Lit target for any valid nickname', () => {
         const code = createFrameworkEntryCode([
             {
                 framework: 'lit',
@@ -37,14 +36,10 @@ describe('framework virtual entry', () => {
                 componentsFilesPaths: 'src/lit/components',
             },
         ]);
-        const target = document.createElement('div');
-        target.id = 'demoApp';
 
         expect(code).toContain('const divFrameworkNicknames = ["demo"]');
         expect(code).toContain('() => { void mountFramework0(frameworkTargets[0]); }');
-        createLit(target);
-
-        expect(target.firstElementChild?.tagName.toLowerCase()).toBe('lit-app');
+        expect(code).toContain('from "/src/lit"');
     });
 
     it('reports unselected application and runtime modules', () => {

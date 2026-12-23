@@ -1,26 +1,11 @@
 // @vitest-environment jsdom
 
-import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { createLitHarness } from './harness/lit';
 import { createPageBridgeSandbox } from './harness/pageBridgeSandbox';
-import { createPreactHarness } from './harness/preact';
-import { createReactHarness } from './harness/react';
-import { createSolidHarness } from './harness/solid';
-import { createSvelteHarness } from './harness/svelte';
-import type { ComponentLabHarness, ComponentLabHarnessFactory } from './harness/types';
-import { createVueHarness } from './harness/vue';
+import type { ComponentLabHarness } from './harness/types';
+import { harnessFactories } from './selected';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const harnessFactories: readonly ComponentLabHarnessFactory[] = [
-    createVueHarness,
-    createReactHarness,
-    createPreactHarness,
-    createLitHarness,
-    createSvelteHarness,
-    createSolidHarness,
-];
 
 const cleanLedger = { observers: 0, timers: 0, listeners: 0 };
 const activeLedger = { observers: 1, timers: 0, listeners: 4 };
@@ -41,9 +26,7 @@ function byRole<T extends Element>(root: ParentNode, role: string): T {
 }
 
 async function perform(harness: ComponentLabHarness, action: () => void): Promise<void> {
-    if (harness.framework === 'react') act(action);
-    else action();
-    await harness.flush();
+    await harness.perform(action);
 }
 
 async function openPageBridge(harness: ComponentLabHarness): Promise<HTMLElement> {

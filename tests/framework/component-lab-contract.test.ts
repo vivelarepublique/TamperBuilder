@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
     BenchmarkTimeoutError,
@@ -9,25 +8,11 @@ import {
     type RenderLabDependencies,
 } from '../../src/common/components/benchmark';
 import type { LifecycleLabDependencies, LifecycleTaskOptions } from '../../src/common/components/lifecycle';
-import { createLitHarness } from './harness/lit';
 import { createPageBridgeSandbox } from './harness/pageBridgeSandbox';
-import { createPreactHarness } from './harness/preact';
-import { createReactHarness } from './harness/react';
-import { createSolidHarness } from './harness/solid';
-import { createSvelteHarness } from './harness/svelte';
 import type { ComponentLabHarness, ComponentLabHarnessFactory } from './harness/types';
-import { createVueHarness } from './harness/vue';
+import { harnessFactories, selectedFrameworks } from './selected';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const harnessFactories: readonly ComponentLabHarnessFactory[] = [
-    createVueHarness,
-    createReactHarness,
-    createPreactHarness,
-    createLitHarness,
-    createSvelteHarness,
-    createSolidHarness,
-];
 
 const successfulMetrics: BenchmarkMetrics = { createMs: 1.25, updateMs: 2, removeMs: 3.04, remainingRows: 1 };
 const finalRows: readonly BenchmarkRow[] = [{ id: 10, label: 'Row 0010', revision: 1 }];
@@ -43,9 +28,7 @@ function directRoles(element: Element): (string | null)[] {
 }
 
 async function perform(harness: ComponentLabHarness, action: () => void): Promise<void> {
-    if (harness.framework === 'react') act(action);
-    else action();
-    await harness.flush();
+    await harness.perform(action);
 }
 
 async function click(harness: ComponentLabHarness, element: HTMLElement): Promise<void> {
@@ -551,16 +534,12 @@ function idleLifecycleDependencies(runTask: LifecycleLabDependencies['runTask'] 
     };
 }
 
-describe('six-framework five-tab canonical contract', () => {
+describe('selected-framework five-tab canonical contract', () => {
     it('renders exact compact launcher identity, DOM, decoration, and accessibility parity', async () => {
-        const identities = [
-            ['vue', 'Open Vue component lab'],
-            ['react', 'Open React component lab'],
-            ['preact', 'Open Preact component lab'],
-            ['lit', 'Open Lit component lab'],
-            ['svelte', 'Open Svelte component lab'],
-            ['solid', 'Open Solid component lab'],
-        ] as const;
+        const identities = selectedFrameworks.map(framework => [
+            framework.sourceName,
+            `Open ${framework.displayName} component lab`,
+        ] as const);
         expect(harnessFactories.map(factory => factory().framework)).toEqual(identities.map(([framework]) => framework));
 
         for (const [index, factory] of harnessFactories.entries()) {
@@ -636,7 +615,7 @@ describe('six-framework five-tab canonical contract', () => {
                     sandbox.dispose();
                 }
             }
-            expect(signatures).toHaveLength(6);
+            expect(signatures).toHaveLength(harnessFactories.length);
             for (const signature of signatures.slice(1)) expect(signature).toEqual(signatures[0]);
         } finally {
             if (originalScrollDescriptor === undefined) delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;

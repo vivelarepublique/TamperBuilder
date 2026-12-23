@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
     BenchmarkTimeoutError,
@@ -8,24 +7,10 @@ import {
     type BenchmarkRow,
     type RenderLabDependencies,
 } from '../../src/common/components/benchmark';
-import { createLitHarness } from './harness/lit';
-import { createPreactHarness } from './harness/preact';
-import { createReactHarness } from './harness/react';
-import { createSolidHarness } from './harness/solid';
-import { createSvelteHarness } from './harness/svelte';
 import type { ComponentLabHarness, ComponentLabHarnessFactory } from './harness/types';
-import { createVueHarness } from './harness/vue';
+import { harnessFactories } from './selected';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-const harnessFactories: readonly ComponentLabHarnessFactory[] = [
-    createVueHarness,
-    createReactHarness,
-    createPreactHarness,
-    createLitHarness,
-    createSvelteHarness,
-    createSolidHarness,
-];
 
 const successfulMetrics: BenchmarkMetrics = { createMs: 1.25, updateMs: 2, removeMs: 3.04, remainingRows: 2 };
 const finalRows: readonly BenchmarkRow[] = [
@@ -44,9 +29,7 @@ function directSignature(element: Element): string[] {
 }
 
 async function perform(harness: ComponentLabHarness, action: () => void): Promise<void> {
-    if (harness.framework === 'react') act(action);
-    else action();
-    await harness.flush();
+    await harness.perform(action);
 }
 
 async function click(harness: ComponentLabHarness, element: HTMLElement): Promise<void> {
