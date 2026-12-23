@@ -65,6 +65,10 @@ function assertCustomizedBoundaries(rootDirectory, selectedIds) {
     }
 
     const packageJson = JSON.parse(readFileSync(path.join(rootDirectory, 'package.json'), 'utf8'));
+    assert(!packageJson.scripts?.check?.includes('npm run verify:template'),
+        'Customized check script still invokes the full-template maintainer gate.');
+    assert(packageJson.scripts?.check?.includes('npm run verify:builds'),
+        'Customized check script no longer verifies project builds.');
     const packageLock = JSON.parse(readFileSync(path.join(rootDirectory, 'package-lock.json'), 'utf8'));
     const rootLockPackage = packageLock.packages?.[''];
     assert(rootLockPackage !== undefined, 'package-lock.json has no root package record.');
@@ -104,11 +108,7 @@ function verifyScenario(name, selectedIds) {
     assertCustomizedBoundaries(fixtureRoot, selectedIds);
     run(fixtureRoot, 'npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund']);
     const environment = { TAMPER_BUILDER_CSS_ENTRY: path.join(fixtureRoot, localCssRelativePath) };
-    run(fixtureRoot, 'npm', ['run', 'lint'], environment);
-    run(fixtureRoot, 'npm', ['run', 'typecheck'], environment);
-    run(fixtureRoot, 'npm', ['test'], environment);
-    run(fixtureRoot, 'npm', ['run', 'verify:frameworks'], environment);
-    run(fixtureRoot, 'npm', ['run', 'build'], environment);
+    run(fixtureRoot, 'npm', ['run', 'check'], environment);
     console.log(`Verified ${name} customization.`);
 }
 

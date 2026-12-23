@@ -146,7 +146,7 @@ Verify the retained framework module graphs with:
 npm run verify:frameworks
 ```
 
-Template maintainers can validate the complete destructive customization flow without changing their checkout. This command creates disposable Lit-only and Vue+React+Svelte copies, installs each pruned lockfile, and runs lint, type checks, tests, framework graph verification, and a build:
+Template maintainers can validate the complete destructive customization flow without changing their checkout. This command creates disposable Lit-only and Vue+React+Svelte copies, installs each pruned lockfile, and runs each copy's complete quality gate. The six-framework template's `npm run check` includes this maintainer verification; customization removes that recursive maintainer step from the retained project's `check` script while preserving its audit, lint, type checks, tests, framework graph checks, and builds:
 
 ```bash
 npm run verify:template

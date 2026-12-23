@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -159,7 +159,7 @@ describe('template customization', () => {
             'src/svelte', 'src/assets/svg/svelte.svg', 'src/svelte/env.d.ts', 'tsconfig.svelte.json', 'tests/framework/harness/svelte.ts', 'tests/framework/fixtures/SvelteCompositionCardFixture.svelte',
             'src/solid', 'src/assets/svg/solid.svg', 'src/solid/env.d.ts', 'tsconfig.solid.json', 'tests/framework/harness/solid.ts',
         ]);
-        expect(installCalls).toEqual([{ rootDirectory, args: ['install', '--ignore-scripts', '--no-audit', '--no-fund'] }]);
+        expect(installCalls).toEqual([{ rootDirectory: realpathSync(rootDirectory), args: ['install', '--ignore-scripts', '--no-audit', '--no-fund'] }]);
         const dependencies = directDependencies(rootDirectory);
         expect(dependencies).toMatchObject({ '@lit/context': '1.1.6', lit: '3.3.3', 'eslint-plugin-lit': '2.4.0' });
         expect(dependencies).not.toHaveProperty('vue');
@@ -167,6 +167,10 @@ describe('template customization', () => {
         expect(dependencies).not.toHaveProperty('eslint-plugin-react');
         expect(readFileSync(path.join(rootDirectory, 'src/index.ts'), 'utf8')).toContain('createLit(lit)');
         expect(readFileSync(path.join(rootDirectory, 'tests/framework/selected.ts'), 'utf8')).not.toContain('harness/react');
+        const customizedPackage = JSON.parse(readFileSync(path.join(rootDirectory, 'package.json'), 'utf8')) as { scripts: { check: string } };
+        expect(customizedPackage.scripts.check).not.toContain('npm run verify:template');
+        expect(customizedPackage.scripts.check).toContain('npm run lint && npm run typecheck && npm test');
+        expect(customizedPackage.scripts.check).toContain('npm run verify:builds');
     });
 
     it.runIf(hasFrameworkDependencies(['vue', 'react', 'svelte']))('retains Vue, React, and Svelte with shared React lint tooling', async () => {
@@ -193,5 +197,35 @@ describe('template customization', () => {
         expect(readFileSync(path.join(rootDirectory, 'config/global-configuration.yaml'), 'utf8')).toContain('- framework: svelte');
         expect(readFileSync(path.join(rootDirectory, 'config/framework-vite-plugins.ts'), 'utf8')).not.toContain("from '@preact/preset-vite'");
         expect(readFileSync(path.join(rootDirectory, 'tests/framework/selected.ts'), 'utf8')).toContain('createSvelteHarness');
+    });
+
+    it('rejects symbolic-link ancestors before deleting or generating files outside the project root', async () => {
+        const deletionRoot = temporaryDirectory('symlink-delete');
+        const externalSource = temporaryDirectory('external-source');
+        writeFixtureFile(deletionRoot, 'package.json', readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+        writeFixtureFile(externalSource, 'vue/fixture.txt', 'outside vue\n');
+        writeFixtureFile(externalSource, 'index.ts', 'outside index\n');
+        symlinkSync(externalSource, path.join(deletionRoot, 'src'), 'dir');
+
+        await expect(customizeTemplate({
+            rootDirectory: deletionRoot,
+            selectedIds: ['lit'],
+            runInstall: () => undefined,
+        })).rejects.toThrow('escapes the project root through a symbolic link: src/vue');
+        expect(readFileSync(path.join(externalSource, 'vue/fixture.txt'), 'utf8')).toBe('outside vue\n');
+        expect(readFileSync(path.join(externalSource, 'index.ts'), 'utf8')).toBe('outside index\n');
+
+        const generationRoot = temporaryDirectory('symlink-write');
+        const externalConfig = temporaryDirectory('external-config');
+        writeFixtureFile(generationRoot, 'package.json', readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+        writeFixtureFile(externalConfig, 'global-configuration.yaml', 'outside config\n');
+        symlinkSync(externalConfig, path.join(generationRoot, 'config'), 'dir');
+
+        await expect(customizeTemplate({
+            rootDirectory: generationRoot,
+            selectedIds: FRAMEWORK_CATALOG.map(framework => framework.id),
+            runInstall: () => undefined,
+        })).rejects.toThrow('escapes the project root through a symbolic link: config/global-configuration.yaml');
+        expect(readFileSync(path.join(externalConfig, 'global-configuration.yaml'), 'utf8')).toBe('outside config\n');
     });
 });

@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
@@ -46,15 +46,36 @@ export function getDeletionPaths(selectedIds) {
         ]);
 }
 
-function resolveWithinRoot(rootDirectory, relativePath) {
+function isWithinRoot(canonicalRoot, candidatePath) {
+    const relative = path.relative(canonicalRoot, candidatePath);
+    return relative === '' || (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+}
+
+async function resolveWithinRoot(canonicalRoot, relativePath, fileSystem) {
     if (path.isAbsolute(relativePath)) throw new Error(`Template path must be relative: ${relativePath}`);
-    const absoluteRoot = path.resolve(rootDirectory);
-    const absolutePath = path.resolve(absoluteRoot, relativePath);
-    const relative = path.relative(absoluteRoot, absolutePath);
-    if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
+    const absolutePath = path.resolve(canonicalRoot, relativePath);
+    if (!isWithinRoot(canonicalRoot, absolutePath) || absolutePath === canonicalRoot) {
         throw new Error(`Template path escapes the project root: ${relativePath}`);
     }
-    return absolutePath;
+
+    let existingAncestor = absolutePath;
+    while (true) {
+        try {
+            const canonicalAncestor = await fileSystem.realpath(existingAncestor);
+            if (!isWithinRoot(canonicalRoot, canonicalAncestor)) {
+                throw new Error(`Template path escapes the project root through a symbolic link: ${relativePath}`);
+            }
+            return absolutePath;
+        } catch (error) {
+            if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
+                const parent = path.dirname(existingAncestor);
+                if (parent === existingAncestor) throw error;
+                existingAncestor = parent;
+                continue;
+            }
+            throw error;
+        }
+    }
 }
 
 function formatStringArray(values) {
@@ -294,6 +315,14 @@ function prunePackage(packageJson, selectedIds) {
             if (!owners.some(owner => selected.has(owner))) delete dependencies[dependency];
         }
     }
+
+    const checkScript = packageJson.scripts?.check;
+    if (typeof checkScript === 'string') {
+        packageJson.scripts.check = checkScript
+            .split(' && ')
+            .filter(command => command !== 'npm run verify:template')
+            .join(' && ');
+    }
     return packageJson;
 }
 
@@ -309,7 +338,7 @@ function defaultInstall(rootDirectory) {
     if (result.status !== 0) throw new Error(`npm ${args.join(' ')} exited with status ${result.status ?? 'unknown'}.`);
 }
 
-export async function customizeTemplate({ rootDirectory, selectedIds, fileSystem = { readFile, rm, writeFile }, runInstall = defaultInstall }) {
+export async function customizeTemplate({ rootDirectory, selectedIds, fileSystem = { readFile, realpath, rm, writeFile }, runInstall = defaultInstall }) {
     const frameworks = selectedIds.map(id => {
         const framework = getFrameworkRecord(id);
         if (framework === undefined) throw new Error(`Unknown framework: ${id}`);
@@ -318,7 +347,8 @@ export async function customizeTemplate({ rootDirectory, selectedIds, fileSystem
     if (frameworks.length === 0) throw new Error('Select at least one framework.');
     if (new Set(frameworks).size !== frameworks.length) throw new Error('Framework selections must be unique.');
 
-    const packagePath = resolveWithinRoot(rootDirectory, 'package.json');
+    const canonicalRoot = await fileSystem.realpath(path.resolve(rootDirectory));
+    const packagePath = await resolveWithinRoot(canonicalRoot, 'package.json', fileSystem);
     const packageJson = prunePackage(JSON.parse(await fileSystem.readFile(packagePath, 'utf8')), selectedIds);
     const generatedFiles = new Map([
         ['config/global-configuration.yaml', buildGlobalConfiguration(frameworks)],
@@ -332,12 +362,14 @@ export async function customizeTemplate({ rootDirectory, selectedIds, fileSystem
     ]);
 
     for (const relativePath of getDeletionPaths(selectedIds)) {
-        await fileSystem.rm(resolveWithinRoot(rootDirectory, relativePath), { force: true, recursive: true });
+        const deletionPath = await resolveWithinRoot(canonicalRoot, relativePath, fileSystem);
+        await fileSystem.rm(deletionPath, { force: true, recursive: true });
     }
     for (const [relativePath, contents] of generatedFiles) {
-        await fileSystem.writeFile(resolveWithinRoot(rootDirectory, relativePath), contents, 'utf8');
+        const generatedPath = await resolveWithinRoot(canonicalRoot, relativePath, fileSystem);
+        await fileSystem.writeFile(generatedPath, contents, 'utf8');
     }
-    await runInstall(path.resolve(rootDirectory), ['install', '--ignore-scripts', '--no-audit', '--no-fund']);
+    await runInstall(canonicalRoot, ['install', '--ignore-scripts', '--no-audit', '--no-fund']);
 }
 
 function parseArguments(args) {
