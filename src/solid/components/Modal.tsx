@@ -1,3 +1,6 @@
+import source from './Modal.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { createSignal } from 'solid-js';
 import type { JSX } from 'solid-js';
 
@@ -74,6 +77,8 @@ export default function Modal(props: Props) {
                         </ul>
                     </div>
                     {componentsMap[currentView()]()}
+                    <p class='ft-kicker'>Source</p>
+                    <pre class='ft-code'><code class='hljs' innerHTML={sampleHtml} /></pre>
                 </div>
             </div>
         </div>

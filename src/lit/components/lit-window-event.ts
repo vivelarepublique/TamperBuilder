@@ -1,3 +1,7 @@
+import source from './lit-window-event.ts?raw'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 
@@ -39,6 +43,8 @@ export class LitWindowEvent extends BaseComponent {
             <p class="ft-kicker">Lifecycle callbacks and conditional rendering</p>
             ${this.search ? html`<p class="ft-status">Keyword: ${this.search}</p>` : html`<p class="ft-status">Waiting for the page keyword.</p>`}
             <p class="ft-muted">Listening for ${this.seconds}s. connectedCallback starts the listener and timer. disconnectedCallback releases both.</p>
+            <p class="ft-kicker">Source</p>
+            <pre class="ft-code"><code class="hljs">${unsafeHTML(sampleHtml)}</code></pre>
         </div>`;
     }
 }

@@ -1,3 +1,6 @@
+import source from './Counter.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { useState } from 'preact/hooks';
 
 import { count, increment, decrement, incrementByAmount, doubleCount, reset } from '../signal/counterSignal';
@@ -51,6 +54,8 @@ export default function Counter() {
                     </button>
                 </div>
             </div>
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
         </div>
     );
 }

@@ -1,3 +1,6 @@
+import source from './WindowEvent.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { useEffect, useState } from 'react';
 
 import { windowProxy } from '../../common/utils/tamperMonkeyFunction';
@@ -22,6 +25,8 @@ export default function WindowEvent() {
             <p className='ft-kicker'>Effects and conditional rendering</p>
             {search ? <p className='ft-status'>Keyword: {search}</p> : <p className='ft-status'>Waiting for the page keyword.</p>}
             <p className='ft-muted'>Listening for {seconds}s. The effect subscribes on mount and releases both the listener and the timer on cleanup.</p>
+            <p className='ft-kicker'>Source</p>
+            <pre className='ft-code'><code className='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
         </div>
     );
 }

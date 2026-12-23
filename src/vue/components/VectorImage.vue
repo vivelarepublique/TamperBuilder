@@ -115,4 +115,12 @@
             </div>
         </div>
     </div>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs" v-html="sampleHtml"></code></pre>
 </template>
+
+<script setup lang="ts">
+    import source from './VectorImage.vue?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
+</script>

@@ -1,3 +1,6 @@
+import source from './Counter.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { createSignal, Show } from 'solid-js';
 import { count, increment, decrement, incrementByAmount, doubleCount, reset } from '../signal/counterSignal';
 
@@ -50,6 +53,8 @@ export default function Counter() {
                     </button>
                 </div>
             </div>
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' innerHTML={sampleHtml} /></pre>
         </div>
     );
 }

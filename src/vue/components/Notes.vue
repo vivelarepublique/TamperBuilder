@@ -23,9 +23,14 @@
             </li>
         </ul>
     </div>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs" v-html="sampleHtml"></code></pre>
 </template>
 
 <script setup lang="ts">
+    import source from './Notes.vue?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import { computed, ref } from 'vue';
 
     interface Note {

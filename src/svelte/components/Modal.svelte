@@ -1,4 +1,7 @@
 <script lang="ts">
+    import source from './Modal.svelte?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import type { Component } from 'svelte';
     import VectorImage from './VectorImage.svelte';
     import Counter from './Counter.svelte';
@@ -50,6 +53,8 @@
                 </div>
 
                 <Components />
+                <p class="ft-kicker">Source</p>
+                <pre class="ft-code"><code class="hljs">{@html sampleHtml}</code></pre>
             </div>
         </div>
     </div>

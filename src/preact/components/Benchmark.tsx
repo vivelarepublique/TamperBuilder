@@ -1,3 +1,6 @@
+import source from './Benchmark.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { useState } from 'preact/hooks';
 
 import { measureRenderTime } from '../../common/components/benchmark';
@@ -52,6 +55,8 @@ export default function Counter() {
                     );
                 })}
             </div>
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
         </div>
     );
 }

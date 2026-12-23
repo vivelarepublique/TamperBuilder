@@ -1,3 +1,6 @@
+import source from './WindowEvent.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 
 import { windowProxy } from '../../common/utils/tamperMonkeyFunction';
@@ -24,6 +27,8 @@ export default function WindowEvent() {
                 <p class='ft-status'>Keyword: {search()}</p>
             </Show>
             <p class='ft-muted'>Listening for {seconds()}s. onMount starts the listener and timer. onCleanup releases both.</p>
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' innerHTML={sampleHtml} /></pre>
         </div>
     );
 }

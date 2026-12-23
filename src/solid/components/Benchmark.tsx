@@ -1,3 +1,6 @@
+import source from './Benchmark.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { createSignal, Index } from 'solid-js';
 import { divList, addRandomColorDiv, emptyRandomColorDiv } from '../signal/benchmarkSignal';
 
@@ -49,6 +52,8 @@ export default function Counter() {
                     )}
                 </Index>
             </div>
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' innerHTML={sampleHtml} /></pre>
         </div>
     );
 }

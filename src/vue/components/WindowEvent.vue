@@ -6,9 +6,14 @@
         <p v-else class="ft-status">Waiting for the page keyword.</p>
         <p class="ft-muted">Listening for {{ seconds }}s. The timer and listener start in onMounted and stop in onUnmounted.</p>
     </div>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs" v-html="sampleHtml"></code></pre>
 </template>
 
 <script setup lang="ts">
+    import source from './WindowEvent.vue?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import { onMounted, onUnmounted, ref } from 'vue';
 
     import { windowProxy } from '../../common/utils/tamperMonkeyFunction';

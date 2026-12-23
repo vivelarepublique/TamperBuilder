@@ -1,4 +1,7 @@
 <script lang="ts">
+    import source from './Counter.svelte?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import { count, increment, decrement, incrementByAmount, doubleCount, reset } from '../store/counterStore';
     let amount = $state(0);
 
@@ -43,4 +46,7 @@
             <button class="button button-framework-test-svelte" onclick={reset}>Reset</button>
         </div>
     </div>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs">{@html sampleHtml}</code></pre>
+
 </div>

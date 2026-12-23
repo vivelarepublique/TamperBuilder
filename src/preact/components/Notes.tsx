@@ -1,3 +1,6 @@
+import source from './Notes.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { useState } from 'preact/hooks';
 import { computed, signal } from '@preact/signals';
 
@@ -64,6 +67,8 @@ export default function Notes() {
                 ))}
             </ul>
             )}
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
         </div>
     );
 }

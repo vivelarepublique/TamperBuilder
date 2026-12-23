@@ -1,4 +1,7 @@
 <script lang="ts">
+    import source from './WindowEvent.svelte?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import { onMount } from 'svelte';
 
     import { windowProxy } from '../../common/utils/tamperMonkeyFunction';
@@ -30,4 +33,7 @@
         <p class="ft-status">Waiting for the page keyword.</p>
     {/if}
     <p class="ft-muted">Listening for {seconds}s. onMount starts the listener and timer, and its return value stops both.</p>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs">{@html sampleHtml}</code></pre>
+
 </div>

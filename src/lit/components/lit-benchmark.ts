@@ -1,3 +1,7 @@
+import source from './lit-benchmark.ts?raw'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
@@ -69,6 +73,8 @@ export class LitBenchmark extends BaseComponent {
                 </div>
 
                 <div class="columns is-multiline">${this.benchmarkStore?.divList.map(ds => html`<div class="column is-1" style="background-color: ${ds.backgroundColor} !important; color: ${ds.color}; font-size: 8px !important;">Div# ${ds.id}</div>`)}</div>
+                <p class="ft-kicker">Source</p>
+                <pre class="ft-code"><code class="hljs">${unsafeHTML(sampleHtml)}</code></pre>
             </div>
         `;
     }

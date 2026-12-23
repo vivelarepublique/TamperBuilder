@@ -1,3 +1,7 @@
+import source from './lit-modal.ts?raw'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
@@ -76,6 +80,8 @@ export class LitModal extends BaseComponent {
                             </ul>
                         </div>
                         ${staticHtml`<${componentTag}></${componentTag}>`}
+                        <p class="ft-kicker">Source</p>
+                        <pre class="ft-code"><code class="hljs">${unsafeHTML(sampleHtml)}</code></pre>
                     </div>
                 </div>
             </div>

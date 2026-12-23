@@ -1,3 +1,7 @@
+import source from './lit-notes.ts?raw'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { html } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
@@ -82,6 +86,8 @@ export class LitNotes extends BaseComponent {
                             </li>
                         `)}
                     </ul>`}
+                    <p class="ft-kicker">Source</p>
+                    <pre class="ft-code"><code class="hljs">${unsafeHTML(sampleHtml)}</code></pre>
             </div>
         `;
     }

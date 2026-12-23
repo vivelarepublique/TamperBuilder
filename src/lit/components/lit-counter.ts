@@ -1,3 +1,7 @@
+import source from './lit-counter.ts?raw'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
@@ -79,6 +83,8 @@ export class LitCounter extends BaseComponent {
                         <button class="button  button-framework-test-lit" @click="${this._reset}">Reset</button>
                     </div>
                 </div>
+                    <p class="ft-kicker">Source</p>
+                    <pre class="ft-code"><code class="hljs">${unsafeHTML(sampleHtml)}</code></pre>
             </div>
         `;
     }

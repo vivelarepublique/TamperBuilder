@@ -1,3 +1,6 @@
+import source from './Notes.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { createMemo, createSignal, For, Show } from 'solid-js';
 
 interface Note {
@@ -60,6 +63,8 @@ export default function Notes() {
             }>
                 <p class='ft-muted'>No matching notes.</p>
             </Show>
+            <p class='ft-kicker'>Source</p>
+            <pre class='ft-code'><code class='hljs' innerHTML={sampleHtml} /></pre>
         </div>
     );
 }

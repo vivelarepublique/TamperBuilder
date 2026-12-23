@@ -1,3 +1,6 @@
+import source from './Notes.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { useMemo, useState } from 'react';
 
 interface Note {
@@ -58,6 +61,8 @@ export default function Notes() {
                 ))}
             </ul>
             )}
+            <p className='ft-kicker'>Source</p>
+            <pre className='ft-code'><code className='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
         </div>
     );
 }

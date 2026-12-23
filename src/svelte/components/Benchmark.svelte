@@ -1,4 +1,7 @@
 <script lang="ts">
+    import source from './Benchmark.svelte?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import { divList, addRandomColorDiv, emptyRandomColorDiv } from '../store/benchmarkStore';
     import { measureRenderTime } from '../../common/components/benchmark';
     let count = $state(0);
@@ -44,4 +47,7 @@
             <div class="column is-1" style="background-color: {ds.backgroundColor}; color: {ds.color}; font-size: 8px;">Div# {ds.id}</div>
         {/each}
     </div>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs">{@html sampleHtml}</code></pre>
+
 </div>

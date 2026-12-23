@@ -1,4 +1,7 @@
 <script lang="ts">
+    import source from './VectorImage.svelte?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     import vueLogo from '../../assets/svg/vue.svg';
     import reactLogo from '../../assets/svg/react.svg';
 
@@ -131,4 +134,7 @@
             </div>
         </div>
     </div>
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs">{@html sampleHtml}</code></pre>
+
 </div>

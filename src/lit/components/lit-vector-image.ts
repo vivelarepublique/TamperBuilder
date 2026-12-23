@@ -1,3 +1,7 @@
+import source from './lit-vector-image.ts?raw'
+import { unsafeHTML } from 'lit/directives/unsafe-html.js'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import { html } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { BaseComponent } from '../extends/baseComponents';
@@ -138,6 +142,8 @@ export class LitVectorImage extends BaseComponent {
                     </div>
                 </div>
             </div>
+            <p class="ft-kicker">Source</p>
+            <pre class="ft-code"><code class="hljs">${unsafeHTML(sampleHtml)}</code></pre>
         `;
     }
 }

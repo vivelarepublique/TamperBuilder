@@ -1,3 +1,6 @@
+import source from './VectorImage.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import React from 'react';
 
 import vueLogo from '../../assets/svg/vue.svg';
@@ -159,6 +162,8 @@ export default function VectorImage() {
                     </div>
                 </div>
             </div>
+            <p className='ft-kicker'>Source</p>
+            <pre className='ft-code'><code className='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
         </React.Fragment>
     );
 }

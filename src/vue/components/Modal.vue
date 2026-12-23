@@ -25,12 +25,17 @@
                     </ul>
                 </div>
                 <component :is="componentsMap[currentView]" />
+                <p class="ft-kicker">Source</p>
+                <pre class="ft-code"><code class="hljs" v-html="sampleHtml"></code></pre>
             </div>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
+    import source from './Modal.vue?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     defineProps({
         msg: String,
     });

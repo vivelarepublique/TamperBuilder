@@ -1,3 +1,6 @@
+import source from './Modal.tsx?raw'
+import { highlightSample } from '../../common/components/codeSample'
+const sampleHtml = highlightSample(source, 'typescript')
 import type { JSX } from 'preact';
 import { useState, useCallback } from 'preact/hooks';
 
@@ -75,6 +78,8 @@ export default function Modal(props: Props) {
                         </ul>
                     </div>
                     <ComponentToRender />
+                    <p class='ft-kicker'>Source</p>
+                    <pre class='ft-code'><code class='hljs' dangerouslySetInnerHTML={{ __html: sampleHtml }} /></pre>
                 </div>
             </div>
         </div>

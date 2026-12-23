@@ -1,4 +1,7 @@
 <script lang="ts">
+    import source from './Notes.svelte?raw'
+    import { highlightSample } from '../../common/components/codeSample'
+    const sampleHtml = highlightSample(source, 'xml')
     interface Note {
         id: number;
         text: string;
@@ -57,4 +60,7 @@
             {/each}
         </ul>
     {/if}
+    <p class="ft-kicker">Source</p>
+    <pre class="ft-code"><code class="hljs">{@html sampleHtml}</code></pre>
+
 </div>
