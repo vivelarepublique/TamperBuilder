@@ -227,5 +227,19 @@ describe('template customization', () => {
             runInstall: () => undefined,
         })).rejects.toThrow('escapes the project root through a symbolic link: config/global-configuration.yaml');
         expect(readFileSync(path.join(externalConfig, 'global-configuration.yaml'), 'utf8')).toBe('outside config\n');
+
+        const danglingGenerationRoot = temporaryDirectory('dangling-symlink-write');
+        const externalTargetRoot = temporaryDirectory('missing-external-target');
+        const externalTarget = path.join(externalTargetRoot, 'generated.yaml');
+        writeFixtureFile(danglingGenerationRoot, 'package.json', readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+        mkdirSync(path.join(danglingGenerationRoot, 'config'), { recursive: true });
+        symlinkSync(externalTarget, path.join(danglingGenerationRoot, 'config/global-configuration.yaml'), 'file');
+
+        await expect(customizeTemplate({
+            rootDirectory: danglingGenerationRoot,
+            selectedIds: FRAMEWORK_CATALOG.map(framework => framework.id),
+            runInstall: () => undefined,
+        })).rejects.toThrow('escapes the project root through a symbolic link: config/global-configuration.yaml');
+        expect(existsSync(externalTarget)).toBe(false);
     });
 });

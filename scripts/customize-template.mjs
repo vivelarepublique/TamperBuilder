@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
-import { readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { lstat, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline/promises';
@@ -58,24 +58,21 @@ async function resolveWithinRoot(canonicalRoot, relativePath, fileSystem) {
         throw new Error(`Template path escapes the project root: ${relativePath}`);
     }
 
-    let existingAncestor = absolutePath;
-    while (true) {
+    const components = path.relative(canonicalRoot, absolutePath).split(path.sep);
+    let currentPath = canonicalRoot;
+    for (const component of components) {
+        currentPath = path.join(currentPath, component);
         try {
-            const canonicalAncestor = await fileSystem.realpath(existingAncestor);
-            if (!isWithinRoot(canonicalRoot, canonicalAncestor)) {
+            const statistics = await fileSystem.lstat(currentPath);
+            if (statistics.isSymbolicLink()) {
                 throw new Error(`Template path escapes the project root through a symbolic link: ${relativePath}`);
             }
-            return absolutePath;
         } catch (error) {
-            if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) {
-                const parent = path.dirname(existingAncestor);
-                if (parent === existingAncestor) throw error;
-                existingAncestor = parent;
-                continue;
-            }
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return absolutePath;
             throw error;
         }
     }
+    return absolutePath;
 }
 
 function formatStringArray(values) {
@@ -338,7 +335,7 @@ function defaultInstall(rootDirectory) {
     if (result.status !== 0) throw new Error(`npm ${args.join(' ')} exited with status ${result.status ?? 'unknown'}.`);
 }
 
-export async function customizeTemplate({ rootDirectory, selectedIds, fileSystem = { readFile, realpath, rm, writeFile }, runInstall = defaultInstall }) {
+export async function customizeTemplate({ rootDirectory, selectedIds, fileSystem = { lstat, readFile, realpath, rm, writeFile }, runInstall = defaultInstall }) {
     const frameworks = selectedIds.map(id => {
         const framework = getFrameworkRecord(id);
         if (framework === undefined) throw new Error(`Unknown framework: ${id}`);
