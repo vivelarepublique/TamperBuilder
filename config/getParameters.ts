@@ -173,6 +173,10 @@ export function loadExternalCssConfig(options: ConfigurationOptions = {}): Exter
     };
 }
 
+function releasedVersion(version: string | undefined): string | undefined {
+    return version && /[1-9]/.test(version) ? version : undefined;
+}
+
 export function loadBannerConfig(options: ConfigurationOptions = {}): ScriptInformationParameters {
     const rootDirectory = options.rootDirectory ?? defaultRootDirectory;
     const bannerPath = resolveConfigurationPath(rootDirectory, options.bannerPath, 'config/banner.yaml');
@@ -212,7 +216,7 @@ export function loadBannerConfig(options: ConfigurationOptions = {}): ScriptInfo
     return {
         name: metadata.name || name || 'New-UserScript',
         namespace: namespace || 'https://www.tampermonkey.net/',
-        version: metadata.version || version || '',
+        version: releasedVersion(metadata.version) || releasedVersion(version) || '',
         description: metadata.description || description || 'try to take over the world!',
         author: metadata.author || author || 'You',
         match,

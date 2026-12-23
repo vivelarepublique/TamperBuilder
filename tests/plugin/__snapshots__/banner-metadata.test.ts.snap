@@ -4,7 +4,7 @@ exports[`userscript metadata > renders only explicitly validated grants and conn
 "// ==UserScript==
 // @name         tamper-builder
 // @namespace    https://tampermonkey.net/
-// @version      0.0.0
+// @version      <generated>
 // @description  A Vite-powered Tampermonkey userscript example using Vue, React, Preact, Lit, Svelte, and Solid.
 // @author       vivelarepublique
 // @match        https://www.baidu.com/*
